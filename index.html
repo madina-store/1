@@ -172,6 +172,20 @@
             50% { transform: translateY(-8deg) rotate(-5deg); }
         }
         .floating-sad-cart { animation: floatCart 3s ease-in-out infinite; }
+
+        /* شبكة الألعاب المتوازنة والمضمونة 100% بدون أي انزياح أو فراغات جانبية */
+        .games-grid-layout {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            width: 100%;
+        }
+        @media (min-width: 640px) {
+            .games-grid-layout {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 16px;
+            }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-cyan-500 selection:text-black">
@@ -312,10 +326,10 @@
             </div>
         </section>
 
-        <!-- شبكة الألعاب (مضمونة العرض بالكامل وبدون فراغات جانبية) -->
+        <!-- شبكة الألعاب المصححة تماماً لتتطابق مع شكل القائمة الرئيسية وبدون أي انزياح -->
         <div id="games-anchor"></div>
         <section class="w-full">
-            <div id="games-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5 w-full"></div>
+            <div id="games-grid" class="games-grid-layout"></div>
             <div id="pagination-container" class="flex items-center gap-2 pt-5 overflow-x-auto no-scrollbar px-1" style="direction: ltr !important; justify-content: flex-start !important;"></div>
         </section>
 
@@ -1031,16 +1045,11 @@
             window.scrollTo({ top: 300, behavior: 'smooth' });
         };
 
-        // دالة مطابقة صارمة ومثالية 100% تعتمد حصراً على التصنيفات المسجلة
         function isGameMatchingCategory(game, cat) {
             if (cat === "الكل") return true;
-
             const cats = game.categories || [];
             const mainCat = game.category || "";
-
-            if (cats.includes(cat) || mainCat === cat) return true;
-
-            return false;
+            return cats.includes(cat) || mainCat === cat;
         }
 
         function renderCategoriesBar() {
@@ -1403,8 +1412,8 @@
                 return;
             }
 
-            // ضمان عرض الـ Grid بالكامل لتغطية الشاشة ومنع أي فراغات جانبية
-            grid.className = "grid grid-cols-2 sm:grid-cols-3 gap-3.5 w-full";
+            // تطبيق الـ Grid المتناسق تماماً بدون أي انحراف
+            grid.className = "games-grid-layout";
 
             const totalPages = Math.ceil(filtered.length / gamesPerPage);
             if (currentPage > totalPages) currentPage = totalPages;
