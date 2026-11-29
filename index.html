@@ -6,7 +6,7 @@
     <title>متجر المدينة | ذي قار - قضاء النصر</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Fredoka:wght@700&display=swap" rel="stylesheet">
     <style>
         * {
             box-sizing: border-box;
@@ -26,6 +26,145 @@
             position: fixed;
             width: 100%;
             height: 100%;
+        }
+
+        /* ==========================================
+           تصميم أحرف AHMED الكرتونية المتساقطة واللاعبة
+           ========================================== */
+        .ahmed-playground {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 8px;
+            height: 46px;
+            margin-bottom: -4px;
+            position: relative;
+            z-index: 20;
+            direction: ltr;
+            user-select: none;
+        }
+
+        .ahmed-char {
+            font-family: 'Fredoka', 'Cairo', sans-serif;
+            font-weight: 900;
+            font-size: 28px;
+            line-height: 1;
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 2px 5px;
+            border-radius: 10px;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            opacity: 0;
+        }
+
+        /* ألوان نيون مبهجة لكل حرف */
+        .char-a { color: #38bdf8; text-shadow: 0 0 12px rgba(56, 189, 248, 0.7); animation: dropAndPlayA 4.5s ease-in-out infinite; animation-delay: 0.2s; }
+        .char-h { color: #a855f7; text-shadow: 0 0 12px rgba(168, 85, 247, 0.7); animation: dropAndPlayH 4.5s ease-in-out infinite; animation-delay: 0.4s; }
+        .char-m { color: #10b981; text-shadow: 0 0 12px rgba(16, 185, 129, 0.7); animation: dropAndPlayM 4.5s ease-in-out infinite; animation-delay: 0.6s; }
+        .char-e { color: #f59e0b; text-shadow: 0 0 12px rgba(245, 158, 11, 0.7); animation: dropAndPlayE 4.5s ease-in-out infinite; animation-delay: 0.8s; }
+        .char-d { color: #ec4899; text-shadow: 0 0 12px rgba(236, 72, 153, 0.7); animation: dropAndPlayD 4.5s ease-in-out infinite; animation-delay: 1.0s; }
+
+        /* العيون الكرتونية فوق كل حرف */
+        .char-eyes {
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 2px;
+            background: #05070b;
+            padding: 1px 2px;
+            border-radius: 6px;
+        }
+
+        .eye {
+            width: 6px;
+            height: 7px;
+            background: #ffffff;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            animation: blinkEyes 3.5s infinite;
+        }
+
+        .pupil {
+            width: 3px;
+            height: 3px;
+            background: #05070b;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 1.5px;
+            animation: lookAround 3s ease-in-out infinite;
+        }
+
+        @keyframes blinkEyes {
+            0%, 92%, 100% { transform: scaleY(1); }
+            95% { transform: scaleY(0.1); }
+        }
+
+        @keyframes lookAround {
+            0%, 100% { transform: translate(0, 0); }
+            30% { transform: translate(1.5px, 0); }
+            60% { transform: translate(-1.5px, 0.5px); }
+        }
+
+        /* حركات التساقط واللعب بين الحروف */
+        @keyframes dropAndPlayA {
+            0% { opacity: 0; transform: translateY(-45px) rotate(-15deg); }
+            12% { opacity: 1; transform: translateY(2px) rotate(5deg); }
+            18% { transform: translateY(-4px) rotate(0deg); }
+            24% { transform: translateY(0); }
+            45% { transform: translateX(3px) rotate(8deg); }
+            55% { transform: translateX(0) rotate(0deg); }
+            75% { transform: translateY(-6px) scale(1.08); }
+            85%, 100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes dropAndPlayH {
+            0% { opacity: 0; transform: translateY(-45px) rotate(15deg); }
+            12% { opacity: 1; transform: translateY(2px) rotate(-5deg); }
+            18% { transform: translateY(-3px) rotate(0deg); }
+            24% { transform: translateY(0); }
+            45% { transform: translateX(-3px) rotate(-8deg); }
+            55% { transform: translateX(0) rotate(0deg); }
+            80% { transform: translateY(-5px); }
+            90%, 100% { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes dropAndPlayM {
+            0% { opacity: 0; transform: translateY(-50px) scale(0.7); }
+            14% { opacity: 1; transform: translateY(2px) scale(1.1); }
+            22% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-8px) rotate(-6deg); }
+            60% { transform: translateY(0) rotate(6deg); }
+            70%, 100% { opacity: 1; transform: translateY(0) rotate(0); }
+        }
+
+        @keyframes dropAndPlayE {
+            0% { opacity: 0; transform: translateY(-45px) rotate(-10deg); }
+            12% { opacity: 1; transform: translateY(2px) rotate(5deg); }
+            20% { transform: translateY(0); }
+            55% { transform: translateX(3px) rotate(10deg); }
+            65% { transform: translateX(0) rotate(0); }
+            85%, 100% { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes dropAndPlayD {
+            0% { opacity: 0; transform: translateY(-45px) rotate(12deg); }
+            12% { opacity: 1; transform: translateY(2px) rotate(-6deg); }
+            20% { transform: translateY(0); }
+            55% { transform: translateX(-3px) rotate(-10deg); }
+            65% { transform: translateX(0) rotate(0); }
+            78% { transform: translateY(-7px) scale(1.08); }
+            88%, 100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .ahmed-char.jump-active {
+            transform: translateY(-14px) scale(1.25) rotate(10deg) !important;
         }
 
         @keyframes ledEdgeSweep {
@@ -182,7 +321,6 @@
         }
         .floating-sad-cart { animation: floatCart 3s ease-in-out infinite; }
 
-        /* شبكة الألعاب المتوازنة والموسّطة تماماً بدون أي انحراف جانبي */
         .games-grid-layout {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -250,17 +388,43 @@
     </header>
 
     <!-- المحتوى الرئيسي -->
-    <main class="container mx-auto max-w-4xl px-4 py-5 flex-grow space-y-6 w-full">
+    <main class="container mx-auto max-w-4xl px-4 pt-2 pb-5 flex-grow space-y-6 w-full">
 
-        <!-- شريط البحث الذكي -->
-        <div class="search-led-container shadow-lg">
-            <div class="search-led-inner px-5 py-3 flex items-center gap-3 relative">
-                <i class="fa-solid fa-magnifying-glass text-slate-400 text-base shrink-0"></i>
-                <div id="search-placeholder-wrapper" class="flex items-center gap-1.5 pointer-events-none select-none overflow-hidden">
-                    <span class="text-sm font-semibold text-slate-400 whitespace-nowrap">ابحث عن</span>
-                    <span id="animated-search-label" class="text-sm font-bold text-cyan-400 whitespace-nowrap search-anim-pulse">ألعاب PS4 🎮</span>
+        <!-- قسم الأحرف الكرتونية المتساقطة فوق شريط البحث (AHMED) -->
+        <div class="w-full">
+            <div class="ahmed-playground" title="توقيع المؤسس: أحمد 🎮">
+                <div class="ahmed-char char-a" onclick="pokeCharacter(this)">
+                    <div class="char-eyes"><div class="eye"><div class="pupil"></div></div><div class="eye"><div class="pupil"></div></div></div>
+                    A
                 </div>
-                <input type="text" id="search-input" oninput="handleSearchInput()" onkeydown="handleSearchKeydown(event)" onfocus="togglePlaceholderVisibility()" onblur="togglePlaceholderVisibility()" class="bg-transparent absolute inset-0 w-full h-full pr-12 pl-5 text-sm text-white focus:outline-none z-10">
+                <div class="ahmed-char char-h" onclick="pokeCharacter(this)">
+                    <div class="char-eyes"><div class="eye"><div class="pupil"></div></div><div class="eye"><div class="pupil"></div></div></div>
+                    H
+                </div>
+                <div class="ahmed-char char-m" onclick="pokeCharacter(this)">
+                    <div class="char-eyes"><div class="eye"><div class="pupil"></div></div><div class="eye"><div class="pupil"></div></div></div>
+                    M
+                </div>
+                <div class="ahmed-char char-e" onclick="pokeCharacter(this)">
+                    <div class="char-eyes"><div class="eye"><div class="pupil"></div></div><div class="eye"><div class="pupil"></div></div></div>
+                    E
+                </div>
+                <div class="ahmed-char char-d" onclick="pokeCharacter(this)">
+                    <div class="char-eyes"><div class="eye"><div class="pupil"></div></div><div class="eye"><div class="pupil"></div></div></div>
+                    D
+                </div>
+            </div>
+
+            <!-- شريط البحث الذكي -->
+            <div class="search-led-container shadow-lg">
+                <div class="search-led-inner px-5 py-3 flex items-center gap-3 relative">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-base shrink-0"></i>
+                    <div id="search-placeholder-wrapper" class="flex items-center gap-1.5 pointer-events-none select-none overflow-hidden">
+                        <span class="text-sm font-semibold text-slate-400 whitespace-nowrap">ابحث عن</span>
+                        <span id="animated-search-label" class="text-sm font-bold text-cyan-400 whitespace-nowrap search-anim-pulse">ألعاب PS4 🎮</span>
+                    </div>
+                    <input type="text" id="search-input" oninput="handleSearchInput()" onkeydown="handleSearchKeydown(event)" onfocus="togglePlaceholderVisibility()" onblur="togglePlaceholderVisibility()" class="bg-transparent absolute inset-0 w-full h-full pr-12 pl-5 text-sm text-white focus:outline-none z-10">
+                </div>
             </div>
         </div>
 
@@ -320,7 +484,7 @@
                 <button onclick="toggleCategoriesDropdown(event)" id="main-category-dropdown-btn" class="w-full bg-[#0b0f19] border border-cyan-500/50 hover:border-cyan-400 text-cyan-300 font-bold px-4 py-2.5 rounded-xl text-xs transition flex items-center justify-between shadow-[0_0_15px_rgba(6,182,212,0.15)]">
                     <div class="flex items-center gap-2 truncate min-w-0">
                         <i class="fa-solid fa-gamepad text-cyan-400 shrink-0"></i>
-                        <span id="selected-category-label" class="truncate">📂 اختر صنف لعبتك المفضلة...</span>
+                        <span id="selected-category-label" class="truncate flex items-center gap-1.5">📂 اختر صنف لعبتك المفضلة...</span>
                     </div>
                     <i class="fa-solid fa-chevron-down text-xs text-cyan-400 transition-transform duration-300 shrink-0 mr-1.5" id="dropdown-arrow-icon"></i>
                 </button>
@@ -480,7 +644,7 @@
                 </a>
 
                 <div class="text-[11px] text-slate-500 pt-1">
-                    © متجر المدينة - جميع الحقوق محفوظة
+                    © متجر المدينة - جميع الحقوق محفوظة | تطوير وإدارة: <span class="text-cyan-400 font-bold">أحمد</span>
                 </div>
             </div>
         </div>
@@ -598,11 +762,21 @@
         const db = getFirestore(app);
         const auth = getAuth(app);
 
+        // التفاعل مع الأحرف الكرتونية عند الضغط عليها
+        window.pokeCharacter = function(el) {
+            el.classList.add('jump-active');
+            setTimeout(() => {
+                el.classList.remove('jump-active');
+            }, 350);
+        };
+
+        // التحديث الجديد: إضافة "ألعاب الجري وإطلاق النار"
         const ALL_CATEGORIES = [
             "الكل",
             "ألعاب الأكشن والتصويب ⚔️",
-            "تصويب من منظور الشخص الأول 🎯",
-            "تصويب من منظور الشخص الثالث 🔫",
+            "ألعاب الجري وإطلاق النار 🏃‍♂️🔥",
+            "تصويب من منظور الشخص الأول",
+            "تصويب من منظور الشخص الثالث",
             "القتال والمواجهة 🥊",
             "الضرب المتواصل 🗡️🔥",
             "التسلل والتخفي 🥷",
@@ -632,6 +806,43 @@
             "حل الألغاز 🧩",
             "الألعاب الخفيفة والمنوعة 🎲"
         ];
+
+        // أيقونات مخصصة لمنظور الشخص الأول (يد تمسك سلاحاً) ومنظور الشخص الثالث (شخصية كاملة تقف وتحمل سلاحاً)
+        function formatCategoryVisual(catName) {
+            if (catName === "تصويب من منظور الشخص الأول") {
+                return `
+                    <span class="inline-flex items-center gap-2">
+                        <span>${catName}</span>
+                        <span class="inline-flex items-center justify-center bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 px-1.5 py-0.5 rounded-md" title="منظور اليد والسلاح فقط">
+                            <svg width="20" height="16" viewBox="0 0 24 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <!-- يد تمسك سلاح من منظور الشخص الأول -->
+                                <path d="M2 16L8 11H16L19 9H22V12L17 13L15 18H11L12 14L6 18H2V16Z" fill="#38bdf8"/>
+                                <circle cx="19" cy="5" r="2.5" stroke="#fbbf24" stroke-width="1.2"/>
+                                <line x1="19" y1="1.5" x2="19" y2="8.5" stroke="#fbbf24" stroke-width="1"/>
+                                <line x1="15.5" y1="5" x2="22.5" y2="5" stroke="#fbbf24" stroke-width="1"/>
+                            </svg>
+                        </span>
+                    </span>
+                `;
+            }
+            if (catName === "تصويب من منظور الشخص الثالث") {
+                return `
+                    <span class="inline-flex items-center gap-2">
+                        <span>${catName}</span>
+                        <span class="inline-flex items-center justify-center bg-purple-500/20 border border-purple-400/50 text-purple-300 px-1.5 py-0.5 rounded-md" title="تظهر الشخصية بالكامل">
+                            <svg width="20" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <!-- شخص كامل واقف ويمسك سلاحه -->
+                                <circle cx="8" cy="4" r="2.5" fill="#c084fc"/>
+                                <path d="M5 8.5C5 7.5 6 7 8 7C10 7 11 7.5 11 8.5V14H9.5V21H6.5V14H5V8.5Z" fill="#c084fc"/>
+                                <!-- السلاح بيد الشخصية -->
+                                <path d="M10.5 9.5H19V11.5H13.5V13.5H11.5V11.5H10.5V9.5Z" fill="#fbbf24"/>
+                            </svg>
+                        </span>
+                    </span>
+                `;
+            }
+            return `<span>${catName}</span>`;
+        }
 
         let allGames = [];
         let selectedPlatform = "الكل";
@@ -1082,7 +1293,7 @@
                 selectedLabel.innerHTML = `📂 <span class="text-slate-400 font-semibold">اختر صنف لعبتك المفضلة...</span>`;
             } else {
                 allBtn.className = "px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 shadow bg-[#0b0f19] border border-slate-800 text-slate-300 hover:border-cyan-400";
-                selectedLabel.innerHTML = `✅ الصنف الحالي: <span class="text-cyan-300 font-black">${selectedCategory}</span>`;
+                selectedLabel.innerHTML = `✅ الصنف الحالي: <span class="text-cyan-300 font-black inline-flex items-center gap-1.5">${formatCategoryVisual(selectedCategory)}</span>`;
             }
 
             const subCategories = ALL_CATEGORIES.filter(c => c !== "الكل");
@@ -1095,8 +1306,8 @@
                 
                 return `
                     <button onclick="setCategory('${cat}')" class="w-full text-right px-3 py-2 rounded-xl text-xs transition flex items-center justify-between ${itemClass}">
-                        <span class="truncate">${cat}</span>
-                        <span class="opacity-75 bg-black/40 px-2 py-0.5 rounded text-[10px]">(${count})</span>
+                        <span class="truncate flex items-center">${formatCategoryVisual(cat)}</span>
+                        <span class="opacity-75 bg-black/40 px-2 py-0.5 rounded text-[10px] shrink-0 mr-2">(${count})</span>
                     </button>
                 `;
             }).join('');
@@ -1230,7 +1441,7 @@
             const catsList = game.categories || [game.category].filter(Boolean);
             document.getElementById('modal-badges').innerHTML = `
                 <span class="bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 px-2.5 py-1 rounded-lg font-bold">${game.platform || 'PS4'}</span>
-                ${catsList.map(c => `<span class="bg-slate-900 text-slate-200 px-2.5 py-1 rounded-lg border border-slate-800">${c}</span>`).join('')}
+                ${catsList.map(c => `<span class="bg-slate-900 text-slate-200 px-2.5 py-1 rounded-lg border border-slate-800 inline-flex items-center">${formatCategoryVisual(c)}</span>`).join('')}
                 ${game.size ? `<span class="bg-slate-900 text-amber-300 px-2.5 py-1 rounded-lg border border-slate-800 font-bold" dir="ltr">حجم اللعبة: ${game.size} GB</span>` : ''}
                 ${game.arabic ? `<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-1 rounded-lg">✓ ${game.arabic}</span>` : ''}
             `;
@@ -1421,7 +1632,6 @@
                 return;
             }
 
-            // تطبيق شبكة الألعاب المتوازنة تماماً
             grid.className = "games-grid-layout";
 
             const totalPages = Math.ceil(filtered.length / gamesPerPage);
@@ -1784,8 +1994,8 @@
                 if (!panel.classList.contains('hidden')) {
                     panel.scrollIntoView({ behavior: 'smooth' });
                     if (!isAdminLoggedIn && loginBox) {
-                        loginBox.classList.add('hidden');
-                        if (dashboard) dashboard.classList.remove('hidden');
+                        loginBox.classList.remove('hidden');
+                        if (dashboard) dashboard.classList.add('hidden');
                     }
                 }
             }
@@ -1803,8 +2013,7 @@
             } else {
                 isAdminLoggedIn = false;
                 if (panel && !panel.classList.contains('hidden')) {
-                    if (loginBox) loginBox.platform = '';
-                    loginBox.classList.remove('hidden');
+                    if (loginBox) loginBox.classList.remove('hidden');
                 }
                 if (dashboard) dashboard.classList.add('hidden');
                 resetAdminForm();
@@ -1819,7 +2028,7 @@
                 clickCount++;
                 if (clickCount >= 3) {
                     toggleAdminPanel();
-                    clickCount = 0.5;
+                    clickCount = 0;
                 }
             });
         }
