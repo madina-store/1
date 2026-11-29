@@ -251,7 +251,7 @@
     <!-- المحتوى الرئيسي -->
     <main class="container mx-auto max-w-4xl px-4 py-5 flex-grow space-y-6 w-full">
 
-        <!-- شريط البحث الذكي (مباشرة بالبداية) -->
+        <!-- شريط البحث الذكي -->
         <div class="search-led-container shadow-lg">
             <div class="search-led-inner px-5 py-3 flex items-center gap-3 relative">
                 <i class="fa-solid fa-magnifying-glass text-slate-400 text-base shrink-0"></i>
@@ -308,7 +308,7 @@
             </div>
         </section>
 
-        <!-- زر الفئات المنسدل الفخم بجانب زر الكل (مع الصنف الجديد والأيقونات) -->
+        <!-- زر الفئات المنسدل الفخم بجانب زر الكل -->
         <section class="flex items-center gap-2.5 relative w-full">
             <button onclick="setCategory('الكل')" id="cat-all-btn" class="px-4 py-2.5 rounded-xl text-xs font-black transition flex items-center gap-1.5 shrink-0 shadow bg-[#0b0f19] border border-slate-800 text-slate-300 hover:border-cyan-400">
                 <span>الكل</span>
@@ -324,17 +324,17 @@
                     <i class="fa-solid fa-chevron-down text-xs text-cyan-400 transition-transform duration-300 shrink-0 mr-1.5" id="dropdown-arrow-icon"></i>
                 </button>
 
-                <!-- القائمة المنسدلة للأصناف -->
-                <div id="categories-dropdown-menu" class="hidden absolute top-full left-0 right-0 mt-2 bg-[#090d16] border border-cyan-500/40 rounded-2xl shadow-2xl z-50 max-h-64 overflow-y-auto p-2 space-y-1">
+                <!-- القائمة المنسدلة للأصناف (تم توسيع العرض وتنسيقها لتظهر الكتابة والأيقونة بوضوح كامل) -->
+                <div id="categories-dropdown-menu" class="hidden absolute top-full left-0 right-0 mt-2 bg-[#090d16] border border-cyan-500/40 rounded-2xl shadow-2xl z-50 max-h-72 overflow-y-auto p-2 space-y-1.5">
                     <div class="p-2 text-[11px] font-bold text-cyan-400 border-b border-slate-800 mb-1 flex items-center gap-1.5">
                         <i class="fa-solid fa-list-ul"></i> اضغط لاختيار صنف اللعبة المطلوب:
                     </div>
-                    <div id="categories-dropdown-list" class="space-y-1"></div>
+                    <div id="categories-dropdown-list" class="space-y-1.5"></div>
                 </div>
             </div>
         </section>
 
-        <!-- شبكة الألعاب المتمركزة تماماً بدون أي انحراف -->
+        <!-- شبكة الألعاب المتمركزة تماماً -->
         <div id="games-anchor"></div>
         <section class="w-full">
             <div id="games-grid" class="games-grid-layout"></div>
@@ -390,11 +390,12 @@
                     </select>
                 </div>
 
-                <div class="bg-[#05070b] border border-slate-800 rounded-xl p-3.5 space-y-2">
+                <!-- تصنيفات لوحة التحكم (تم تحسين التخطيط ليعرض الكتابة والأيقونات بالكامل بدون أي تداخل) -->
+                <div class="bg-[#05070b] border border-slate-800 rounded-xl p-3.5 space-y-2.5">
                     <label class="block text-xs font-bold text-cyan-400 mb-1">
                         <i class="fa-solid fa-tags"></i> أصناف اللعبة (اختر تصنيفاً أو أكثر بدقة):
                     </label>
-                    <div id="admin-categories-checkboxes" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-40 overflow-y-auto p-2 bg-[#0b0f19] rounded-lg text-xs"></div>
+                    <div id="admin-categories-checkboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-52 overflow-y-auto p-2 bg-[#0b0f19] rounded-lg text-xs"></div>
                 </div>
 
                 <div class="bg-[#05070b] border border-slate-800 rounded-xl p-3 space-y-2">
@@ -634,13 +635,13 @@
             "الألعاب الخفيفة والمنوعة 🎲"
         ];
 
-        // تمييز منظور الشخص الأول (يد وسلاح) ومنظور الشخص الثالث (شخصية كاملة تحمل سلاح)
+        // تمييز منظور الشخص الأول (يد وسلاح) ومنظور الشخص الثالث (شخصية كاملة تحمل سلاح) بشكل مرتب يمنع القص
         function formatCategoryVisual(catName) {
             if (catName === "تصويب من منظور الشخص الأول") {
                 return `
-                    <span class="inline-flex items-center gap-2">
-                        <span>${catName}</span>
-                        <span class="inline-flex items-center justify-center bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 px-1.5 py-0.5 rounded-md" title="منظور اليد والسلاح فقط">
+                    <span class="inline-flex items-center gap-2 flex-wrap">
+                        <span class="font-bold">${catName}</span>
+                        <span class="inline-flex items-center justify-center bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 px-1.5 py-0.5 rounded-md shrink-0" title="منظور اليد والسلاح فقط">
                             <svg width="20" height="16" viewBox="0 0 24 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <path d="M2 16L8 11H16L19 9H22V12L17 13L15 18H11L12 14L6 18H2V16Z" fill="#38bdf8"/>
                                 <circle cx="19" cy="5" r="2.5" stroke="#fbbf24" stroke-width="1.2"/>
@@ -653,9 +654,9 @@
             }
             if (catName === "تصويب من منظور الشخص الثالث") {
                 return `
-                    <span class="inline-flex items-center gap-2">
-                        <span>${catName}</span>
-                        <span class="inline-flex items-center justify-center bg-purple-500/20 border border-purple-400/50 text-purple-300 px-1.5 py-0.5 rounded-md" title="تظهر الشخصية بالكامل">
+                    <span class="inline-flex items-center gap-2 flex-wrap">
+                        <span class="font-bold">${catName}</span>
+                        <span class="inline-flex items-center justify-center bg-purple-500/20 border border-purple-400/50 text-purple-300 px-1.5 py-0.5 rounded-md shrink-0" title="تظهر الشخصية بالكامل">
                             <svg width="20" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <circle cx="8" cy="4" r="2.5" fill="#c084fc"/>
                                 <path d="M5 8.5C5 7.5 6 7 8 7C10 7 11 7.5 11 8.5V14H9.5V21H6.5V14H5V8.5Z" fill="#c084fc"/>
@@ -665,7 +666,7 @@
                     </span>
                 `;
             }
-            return `<span>${catName}</span>`;
+            return `<span class="font-bold">${catName}</span>`;
         }
 
         let allGames = [];
@@ -859,9 +860,9 @@
             const subCategories = ALL_CATEGORIES.filter(c => c !== "الكل");
             
             container.innerHTML = subCategories.map(cat => `
-                <label class="flex items-center gap-2 cursor-pointer hover:text-cyan-400 select-none">
-                    <input type="checkbox" name="game-cat-checkbox" value="${cat}" onchange="updateMainCategoryDropdown()" class="rounded bg-[#05070b] border-slate-800 text-cyan-500 focus:ring-0">
-                    <span>${cat}</span>
+                <label class="flex items-center gap-2.5 cursor-pointer hover:text-cyan-400 select-none bg-[#05070b] p-2 rounded-lg border border-slate-800/60">
+                    <input type="checkbox" name="game-cat-checkbox" value="${cat}" onchange="updateMainCategoryDropdown()" class="rounded bg-[#0b0f19] border-slate-700 text-cyan-500 focus:ring-0 shrink-0 w-4 h-4">
+                    <span class="flex-grow text-xs">${formatCategoryVisual(cat)}</span>
                 </label>
             `).join('');
             
@@ -1129,9 +1130,9 @@
                     : "bg-[#05070b] border border-slate-800/80 text-slate-300 hover:border-cyan-500/50 hover:bg-slate-900 font-bold";
                 
                 return `
-                    <button onclick="setCategory('${cat}')" class="w-full text-right px-3 py-2 rounded-xl text-xs transition flex items-center justify-between ${itemClass}">
-                        <span class="truncate flex items-center">${formatCategoryVisual(cat)}</span>
-                        <span class="opacity-75 bg-black/40 px-2 py-0.5 rounded text-[10px] shrink-0 mr-2">(${count})</span>
+                    <button onclick="setCategory('${cat}')" class="w-full text-right px-3.5 py-2.5 rounded-xl text-xs transition flex items-center justify-between gap-2 ${itemClass}">
+                        <div class="flex-grow truncate">${formatCategoryVisual(cat)}</div>
+                        <span class="opacity-75 bg-black/50 px-2 py-0.5 rounded text-[10px] shrink-0">(${count})</span>
                     </button>
                 `;
             }).join('');
