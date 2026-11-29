@@ -182,7 +182,6 @@
         }
         .floating-sad-cart { animation: floatCart 3s ease-in-out infinite; }
 
-        /* شبكة الألعاب المتوازنة والموسّطة تماماً بدون أي انحراف جانبي */
         .games-grid-layout {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -335,7 +334,7 @@
             </div>
         </section>
 
-        <!-- شبكة الألعاب المتمركزة تماماً بدون أي انحراف -->
+        <!-- شبكة الألعاب المتمركزة تماماً -->
         <div id="games-anchor"></div>
         <section class="w-full">
             <div id="games-grid" class="games-grid-layout"></div>
@@ -604,6 +603,7 @@
             "ألعاب الجري وإطلاق النار 🏃‍♂️🔥",
             "تصويب من منظور الشخص الأول 🎯",
             "تصويب من منظور الشخص الثالث 🔫",
+            "التصويب التكتيكي 🎯🛡️",
             "القتال والمواجهة 🥊",
             "الضرب المتواصل 🗡️🔥",
             "التسلل والتخفي 🥷",
@@ -619,18 +619,17 @@
             "رعب البقاء 🧟‍♂️",
             "الرعب النفسي 🧠👁️",
             "البقاء على قيد الحياة 🏕️",
-            "ألعاب المنصات والميترويدفانيا 🕹️",
+            "ألعاب المنصات 🎮",
             "منصات ثنائية الأبعاد 🏃‍♂️",
             "منصات ثلاثية الأبعاد 🌟",
             "ميترويدفانيا 🏰🗺️",
+            "ألعاب عائلية جماعية 👨‍👩‍👧‍👦🎮",
             "ألعاب الرياضة ⚽",
-            "ألعاب المنصات 🎮",
             "سباقات السيارات 🏎️",
             "المحاكاة الواقعية ✈️",
             "ألعاب الاستراتيجية والتكتيك ♟️",
             "استراتيجية الوقت الحقيقي ⏱️",
             "استراتيجية تبادل الأدوار 🔄",
-            "ألعاب عائلية جماعية 👨‍👩‍👧‍👦🎮",
             "تكتيك ومواجهات 🎯🛡️",
             "حل الألغاز 🧩",
             "الألعاب الخفيفة والمنوعة 🎲"
@@ -1424,7 +1423,6 @@
                 return;
             }
 
-            // تطبيق شبكة الألعاب المتوازنة تماماً
             grid.className = "games-grid-layout";
 
             const totalPages = Math.ceil(filtered.length / gamesPerPage);
@@ -1481,7 +1479,7 @@
                                 <div class="flex items-center justify-between text-[10px] text-slate-400 mt-1">
                                     <span class="truncate max-w-[60%]" title="${displayCat}">${displayCat}</span>
                                     <div class="flex items-center gap-1.5">
-                                        ${game.year ? `<span class="text-purple-300 font-bold">${game.year}</span>` : ''}
+                                        <!-- تمت إزالة عرض سنة الإصدار من هنا ليبقى الكفر واضحاً تماماً وصنف اللعبة ظاهراً بدقة -->
                                         ${game.size ? `<span class="text-cyan-400 font-bold" dir="ltr">${game.size} GB</span>` : ''}
                                     </div>
                                 </div>
@@ -1822,7 +1820,7 @@
                 clickCount++;
                 if (clickCount >= 3) {
                     toggleAdminPanel();
-                    clickCount = 0.5;
+                    clickCount = 0;
                 }
             });
         }
