@@ -75,6 +75,36 @@
             z-index: 1;
         }
 
+        /* تأثير النيون المتحرك الأنيق لاسم الزبون المُرشِّح */
+        @keyframes neonCustomerFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .customer-neon-badge {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            border-radius: 8px;
+            padding: 1.5px;
+            background: linear-gradient(90deg, #06b6d4, #a855f7, #f59e0b, #10b981, #06b6d4);
+            background-size: 300% 300%;
+            animation: neonCustomerFlow 3.5s ease infinite;
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.35);
+            max-width: 100%;
+        }
+
+        .customer-neon-inner {
+            background: #070b14;
+            border-radius: 6.5px;
+            padding: 2px 7px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            width: 100%;
+        }
+
         @keyframes animStylePulse {
             0% { opacity: 0; transform: scale(0.88); }
             15% { opacity: 1; transform: scale(1.03); }
@@ -239,6 +269,10 @@
             </div>
 
             <div class="flex items-center gap-2">
+                <button onclick="toggleRecommendModal()" class="bg-gradient-to-r from-amber-500/20 to-purple-600/20 border border-amber-400/50 hover:border-amber-300 text-amber-300 px-3 py-2 rounded-xl flex items-center gap-1.5 transition shadow-lg text-xs font-bold">
+                    <i class="fa-solid fa-star text-amber-400"></i>
+                    <span class="hidden sm:inline">رشّح لعبة</span>
+                </button>
                 <button id="cart-btn-target" onclick="toggleCartModal()" class="relative bg-[#0b0f19] border border-slate-800 hover:border-cyan-400 px-3.5 py-2 rounded-xl flex items-center gap-2 transition shadow-lg">
                     <i class="fa-solid fa-cart-shopping text-cyan-400"></i>
                     <span class="text-xs font-bold">السلة</span>
@@ -334,6 +368,22 @@
             </div>
         </section>
 
+        <!-- شريط دعوة الزبائن للمشاركة في قسم ترشيحات الأساطير -->
+        <div id="legends-banner" class="hidden bg-gradient-to-r from-amber-500/10 via-purple-600/15 to-cyan-500/10 border border-amber-400/40 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
+            <div class="flex items-center gap-3 text-center sm:text-right">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400 flex items-center justify-center text-amber-300 text-lg shrink-0">
+                    <i class="fa-solid fa-crown"></i>
+                </div>
+                <div>
+                    <h4 class="text-xs sm:text-sm font-black text-amber-300">ترشيحات الأساطير (نصائح الزبائن) 🌟🎮</h4>
+                    <p class="text-[11px] text-slate-300">ألعاب جربها زبائننا وينصحون بها بقوة! شاركنا ترشيحك ليظهر اسمك بالنيون.</p>
+                </div>
+            </div>
+            <button onclick="toggleRecommendModal()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs px-4 py-2 rounded-xl transition shrink-0 shadow">
+                + أضف ترشيحك الآن
+            </button>
+        </div>
+
         <!-- شبكة الألعاب المتمركزة تماماً -->
         <div id="games-anchor"></div>
         <section class="w-full">
@@ -373,16 +423,16 @@
                 <hr class="border-slate-900">
 
                 <div class="flex justify-between items-center">
-                    <h4 id="admin-form-title" class="font-bold text-sm text-white">إضافة لعبة جديدة:</h4>
+                    <h4 id="admin-form-title" class="font-bold text-sm text-white">إضافة لعبة جديدة (جميع الحقول مطلوبة):</h4>
                     <button id="cancel-edit-btn" onclick="resetAdminForm()" class="hidden text-xs text-amber-400 hover:underline">إلغاء التعديل</button>
                 </div>
                 
                 <input type="hidden" id="editing-game-id" value="">
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <input type="text" id="game-title" placeholder="اسم اللعبة" class="bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
+                    <input type="text" id="game-title" placeholder="اسم اللعبة *" class="bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
                     <select id="game-platform" class="bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
-                        <option value="" disabled selected>اختر المنصة يدوياً...</option>
+                        <option value="" disabled selected>اختر المنصة يدوياً... *</option>
                         <option value="PS4">PS4</option>
                         <option value="PS5">PS5</option>
                         <option value="PS4 / PS5">PS4 / PS5</option>
@@ -392,44 +442,53 @@
 
                 <div class="bg-[#05070b] border border-slate-800 rounded-xl p-3.5 space-y-2">
                     <label class="block text-xs font-bold text-cyan-400 mb-1">
-                        <i class="fa-solid fa-tags"></i> أصناف اللعبة (اختر تصنيفاً أو أكثر بدقة):
+                        <i class="fa-solid fa-tags"></i> أصناف اللعبة (اختر تصنيفاً أو أكثر بدقة) *:
                     </label>
                     <div id="admin-categories-checkboxes" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-40 overflow-y-auto p-2 bg-[#0b0f19] rounded-lg text-xs"></div>
                 </div>
 
                 <div class="bg-[#05070b] border border-slate-800 rounded-xl p-3 space-y-2">
                     <label class="block text-xs font-bold text-cyan-400">
-                        <i class="fa-solid fa-star"></i> التصنيف الرئيسي (يظهر على واجهة اللعبة أسفل الاسم):
+                        <i class="fa-solid fa-star"></i> التصنيف الرئيسي (يظهر على واجهة اللعبة أسفل الاسم) *:
                     </label>
                     <select id="game-main-category" class="w-full bg-[#0b0f19] border border-slate-800 rounded-xl p-2.5 text-xs text-cyan-300 font-bold focus:outline-none focus:border-cyan-500">
                     </select>
                 </div>
 
+                <!-- خانة خاصة بقسم ترشيحات الأساطير (تظهر وتُستخدم عند اختيار هذا القسم) -->
+                <div id="admin-customer-rec-box" class="bg-gradient-to-r from-amber-950/30 via-[#05070b] to-purple-950/30 border border-amber-500/40 rounded-xl p-3.5 space-y-2.5">
+                    <label class="block text-xs font-black text-amber-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-crown"></i> بيانات ترشيح الزبون (لقسم ترشيحات الأساطير 🌟):
+                    </label>
+                    <input type="text" id="game-recommender-name" placeholder="اسم الزبون المُرشِّح (مثال: الأسطورة علي الشمري)" class="w-full bg-[#0b0f19] border border-amber-500/30 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-amber-400">
+                    <textarea id="game-recommender-note" rows="2" placeholder="نصيحة ووصف الزبون للعبة (لماذا ينصح بتجربتها بقوة؟)" class="w-full bg-[#0b0f19] border border-amber-500/30 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-amber-400"></textarea>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <input type="text" id="game-size" placeholder="حجم اللعبة (مثال: 2)" class="bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
-                    <input type="text" id="game-year" placeholder="سنة الإصدار (مثال: 2007)" class="bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
-                    <input type="text" id="game-director" placeholder="اسم المخرج (مثال: جيمس كاميرون)" class="bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
+                    <input type="text" id="game-size" placeholder="حجم اللعبة (مثال: 2) *" class="bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
+                    <input type="text" id="game-year" placeholder="سنة الإصدار (مثال: 2007) *" class="bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
+                    <input type="text" id="game-director" placeholder="اسم المخرج (مثال: جيمس كاميرون) *" class="bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
                 </div>
 
                 <div class="grid grid-cols-1 gap-3">
                     <select id="game-arabic" class="bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
-                        <option value="" disabled selected>اختر حالة اللغة...</option>
+                        <option value="" disabled selected>اختر حالة اللغة... *</option>
                         <option value="تدعم اللغة العربية (دبلجة)">تدعم اللغة العربية (دبلجة)</option>
                         <option value="تدعم اللغة العربية (ترجمة)">تدعم اللغة العربية (ترجمة)</option>
                         <option value="لا تدعم اللغة العربية">لا تدعم اللغة العربية</option>
                     </select>
                 </div>
 
-                <textarea id="game-desc" rows="2" placeholder="نبذة مختصرة عن اللعبة..." class="w-full bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white"></textarea>
+                <textarea id="game-desc" rows="2" placeholder="نبذة مختصرة عن اللعبة... *" class="w-full bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white"></textarea>
 
                 <div>
-                    <label class="block text-xs font-bold text-cyan-400 mb-1">رابط غلاف اللعبة الرئيسي (Cover Image URL):</label>
+                    <label class="block text-xs font-bold text-cyan-400 mb-1">رابط غلاف اللعبة الرئيسي (Cover Image URL) *:</label>
                     <textarea id="game-cover-url" rows="2" placeholder="https://... رابط الصورة الرئيسية" class="w-full bg-[#05070b] border border-slate-800 rounded-xl p-2.5 text-xs text-left dir-ltr text-white focus:outline-none focus:border-cyan-500"></textarea>
                 </div>
 
                 <div class="bg-[#05070b] border border-slate-800 rounded-xl p-3 space-y-2">
                     <label class="block text-xs font-bold text-cyan-400">
-                        <i class="fa-regular fa-images"></i> لقطات الشاشة (ضع روابط الصور، كل رابط في سطر):
+                        <i class="fa-regular fa-images"></i> لقطات الشاشة (ضع روابط الصور، كل رابط في سطر) *:
                     </label>
                     <textarea id="game-images-box" rows="3" placeholder="https://img1.jpg&#10;https://img2.jpg" class="w-full bg-[#0b0f19] border border-slate-800 rounded-lg p-2.5 text-xs text-left dir-ltr text-slate-200 focus:outline-none focus:border-cyan-500"></textarea>
                 </div>
@@ -500,6 +559,22 @@
                         <i class="fa-solid fa-eye text-xs"></i> <span id="modal-views-count">0</span> مشاهدة
                     </span>
                 </div>
+
+                <!-- صندوق نصيحة الزبون الأسطورة داخل نافذة التفاصيل -->
+                <div id="modal-recommender-box" class="hidden bg-gradient-to-r from-amber-500/10 via-[#05070b] to-purple-500/10 border border-amber-400/40 p-3.5 rounded-2xl space-y-2 shadow-lg">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <span class="text-xs font-black text-amber-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-crown"></i> ترشيح ونصيحة من:
+                        </span>
+                        <div class="customer-neon-badge">
+                            <div class="customer-neon-inner">
+                                <i class="fa-solid fa-user-astronaut text-cyan-400 text-xs"></i>
+                                <span id="modal-recommender-name" class="text-xs font-black text-white"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <p id="modal-recommender-note" class="text-xs sm:text-sm text-amber-100/90 leading-relaxed font-semibold bg-black/30 p-2.5 rounded-xl border border-amber-500/20"></p>
+                </div>
                 
                 <div id="modal-meta-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div id="modal-year-box" class="hidden items-center justify-between bg-gradient-to-r from-purple-900/40 via-[#0b0f19] to-[#05070b] border border-purple-500/40 px-3.5 py-2 rounded-xl text-purple-300 text-xs font-bold shadow-md">
@@ -538,6 +613,44 @@
                     <i class="fa-solid fa-plus"></i> أضف للسلة
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- نافذة ترشيح لعبة من قِبل الزبون -->
+    <div id="recommend-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-[#0b0f19] border-2 border-amber-400/80 rounded-3xl max-w-md w-full p-5 space-y-4 shadow-[0_0_40px_rgba(245,158,11,0.3)]">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400 flex items-center justify-center text-amber-300 text-sm">
+                        <i class="fa-solid fa-crown"></i>
+                    </div>
+                    <h3 class="text-base font-black text-amber-300">ترشيحات الأساطير (انصح الزبائن) 🌟</h3>
+                </div>
+                <button onclick="toggleRecommendModal()" class="w-8 h-8 rounded-full bg-slate-900 hover:bg-red-500/20 text-slate-300 hover:text-red-400 flex items-center justify-center transition">✕</button>
+            </div>
+            
+            <p class="text-xs text-slate-300 leading-relaxed">
+                هل جربت لعبة أسطورية وتنصح بها بقية الزبائن؟ اكتب اسمك، اسم اللعبة، وشرحك المختصر عنها لنضيفها باسمك في قسم <span class="text-amber-300 font-bold">ترشيحات الأساطير</span>!
+            </p>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-cyan-300 mb-1">اسمك أو لقبك (سيظهر بإطار نيون متحرك ✨):</label>
+                    <input type="text" id="rec-customer-name" placeholder="مثال: علي الشمري أو أبو جاسم" class="w-full bg-[#05070b] border border-slate-800 focus:border-cyan-400 rounded-xl p-3 text-xs text-white focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-cyan-300 mb-1">اسم اللعبة التي تنصح بها 🎮:</label>
+                    <input type="text" id="rec-game-name" placeholder="مثال: Red Dead Redemption 2" class="w-full bg-[#05070b] border border-slate-800 focus:border-cyan-400 rounded-xl p-3 text-xs text-white focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-cyan-300 mb-1">شرحك ونصيحتك للزبائن (لماذا تنصح بها بقوة؟) 🔥:</label>
+                    <textarea id="rec-game-desc" rows="3" placeholder="اكتب رأيك وحماسك عن اللعبة وليش تنصح الكل يجربها..." class="w-full bg-[#05070b] border border-slate-800 focus:border-cyan-400 rounded-xl p-3 text-xs text-white focus:outline-none"></textarea>
+                </div>
+            </div>
+
+            <button onclick="sendRecommendationToWhatsApp()" class="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 py-3 rounded-xl font-black text-sm flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(245,158,11,0.4)] transition">
+                <i class="fa-brands fa-whatsapp text-lg"></i> إرسال ترشيحي للإدارة الآن
+            </button>
         </div>
     </div>
 
@@ -597,8 +710,11 @@
         const db = getFirestore(app);
         const auth = getAuth(app);
 
+        const LEGENDS_CATEGORY = "ترشيحات الأساطير (نصائح الزبائن) 🌟🎮";
+
         const ALL_CATEGORIES = [
             "الكل",
+            LEGENDS_CATEGORY,
             "ألعاب الأكشن والتصويب ⚔️",
             "ألعاب الجري وإطلاق النار 🏃‍♂️🔥",
             "تصويب من منظور الشخص الأول 🎯",
@@ -624,9 +740,9 @@
             "منصات ثلاثية الأبعاد 🌟",
             "ميترويدفانيا 🏰🗺️",
             "ألعاب عائلية جماعية 👨‍👩‍👧‍👦🎮",
-            "ألعاب الرياضة ⚽",               "ألعاب المحاكاة ✈️🏗️",
+            "ألعاب الرياضة ⚽",
             "سباقات السيارات 🏎️",
-            "المحاكاة الواقعية ✈️",
+            "ألعاب المحاكاة ✈️",
             "ألعاب الاستراتيجية والتكتيك ♟️",
             "استراتيجية الوقت الحقيقي ⏱️",
             "استراتيجية تبادل الأدوار 🔄",
@@ -904,6 +1020,31 @@
             }
         };
 
+        window.toggleRecommendModal = function() {
+            const modal = document.getElementById('recommend-modal');
+            if (!modal) return;
+            modal.classList.toggle('hidden');
+        };
+
+        window.sendRecommendationToWhatsApp = function() {
+            const customerName = document.getElementById('rec-customer-name').value.trim();
+            const gameName = document.getElementById('rec-game-name').value.trim();
+            const gameDesc = document.getElementById('rec-game-desc').value.trim();
+
+            if (!customerName) { showToast("يرجى كتابة اسمك أو لقبك أولاً!"); return; }
+            if (!gameName) { showToast("يرجى كتابة اسم اللعبة التي ترشحها!"); return; }
+            if (!gameDesc) { showToast("يرجى كتابة شرحك ونصيحتك عن اللعبة!"); return; }
+
+            const msg = `السلام عليكم إدارة متجر المدينة 🌟\nأرغب بترشيح لعبة لقسم (ترشيحات الأساطير - نصائح الزبائن):\n\n👤 اسم الزبون: ${customerName}\n🎮 اللعبة المقترحة: ${gameName}\n📝 نصيحتي وشرحي للزبائن: ${gameDesc}`;
+            
+            window.open(`https://wa.me/9647858858844?text=${encodeURIComponent(msg)}`, '_blank');
+            toggleRecommendModal();
+            document.getElementById('rec-customer-name').value = '';
+            document.getElementById('rec-game-name').value = '';
+            document.getElementById('rec-game-desc').value = '';
+            showToast("تم تجهيز ترشيحك وإرساله للإدارة بنجاح 🌟");
+        };
+
         function renderCartItems() {
             const list = document.getElementById('cart-items-list');
             const actionsBox = document.getElementById('cart-actions-box');
@@ -1006,6 +1147,16 @@
         window.setCategory = function(cat) {
             selectedCategory = cat;
             currentPage = 1;
+
+            const legendsBanner = document.getElementById('legends-banner');
+            if (legendsBanner) {
+                if (cat === LEGENDS_CATEGORY) {
+                    legendsBanner.classList.remove('hidden');
+                } else {
+                    legendsBanner.classList.add('hidden');
+                }
+            }
+
             renderCategoriesBar();
             filterAndRender();
             
@@ -1091,9 +1242,13 @@
             dropdownList.innerHTML = subCategories.map(cat => {
                 const count = platformFilteredGames.filter(g => isGameMatchingCategory(g, cat)).length;
                 const isSelected = selectedCategory === cat;
-                const itemClass = isSelected 
+                const isLegends = cat === LEGENDS_CATEGORY;
+
+                let itemClass = isSelected 
                     ? "bg-cyan-500/20 border border-cyan-400 text-cyan-300 font-black" 
-                    : "bg-[#05070b] border border-slate-800/80 text-slate-300 hover:border-cyan-500/50 hover:bg-slate-900 font-bold";
+                    : (isLegends 
+                        ? "bg-gradient-to-r from-amber-500/15 via-[#05070b] to-purple-500/15 border border-amber-400/50 text-amber-300 hover:border-amber-300 font-black" 
+                        : "bg-[#05070b] border border-slate-800/80 text-slate-300 hover:border-cyan-500/50 hover:bg-slate-900 font-bold");
                 
                 return `
                     <button onclick="setCategory('${cat}')" class="w-full text-right px-3 py-2 rounded-xl text-xs transition flex items-center justify-between ${itemClass}">
@@ -1171,6 +1326,18 @@
             document.getElementById('modal-title').innerText = game.title;
             document.getElementById('modal-desc').innerText = game.desc || 'لا يوجد وصف متاح لهذه اللعبة.';
             document.getElementById('modal-views-count').innerText = game.views || 1;
+
+            // عرض بيانات الزبون المُرشِّح إذا كانت متوفرة
+            const recBox = document.getElementById('modal-recommender-box');
+            const recName = document.getElementById('modal-recommender-name');
+            const recNote = document.getElementById('modal-recommender-note');
+            if (game.recommenderName || game.recommenderNote) {
+                recName.innerText = game.recommenderName || 'أحد أساطير متجر المدينة';
+                recNote.innerText = game.recommenderNote ? `"${game.recommenderNote}"` : 'ينصح بتجربة هذه اللعبة الأسطورية بقوة!';
+                recBox.classList.remove('hidden');
+            } else {
+                recBox.classList.add('hidden');
+            }
 
             const viewsBadge = document.getElementById('modal-views-badge');
             if (isAdminLoggedIn) {
@@ -1333,8 +1500,9 @@
             let filtered = allGames.filter(g => {
                 const titleLower = g.title.toLowerCase();
                 const cats = g.categories || [g.category].filter(Boolean);
+                const recNameLower = (g.recommenderName || '').toLowerCase();
                 
-                const matchSearch = titleLower.includes(rawSearch) || cats.some(c => c.toLowerCase().includes(rawSearch));
+                const matchSearch = titleLower.includes(rawSearch) || cats.some(c => c.toLowerCase().includes(rawSearch)) || recNameLower.includes(rawSearch);
                 
                 let matchPlat = true;
                 if (selectedPlatform === "الكل") {
@@ -1457,6 +1625,18 @@
                     else { arabicBadgeStyle = "bg-rose-500/10 text-rose-300/80 border border-rose-500/20 px-2 py-0.5 rounded-md"; }
                 }
 
+                // شارة اسم الزبون المُرشِّح بتأثير النيون المتحرك (بدون أن تأخذ مساحة إضافية)
+                const recommenderBadgeHtml = game.recommenderName ? `
+                    <div class="pt-1">
+                        <div class="customer-neon-badge w-full" title="ترشيح ونصيحة من: ${game.recommenderName}">
+                            <div class="customer-neon-inner justify-between">
+                                <span class="text-[9px] text-amber-300 font-bold shrink-0">🌟 ترشيح:</span>
+                                <span class="text-[10px] font-black text-white truncate">${game.recommenderName}</span>
+                            </div>
+                        </div>
+                    </div>
+                ` : '';
+
                 const adminViewsBadgeHtml = isAdminLoggedIn ? `
                     <div class="absolute bottom-2 right-2 bg-black/70 backdrop-blur-md border border-slate-800 text-[10px] text-cyan-300 px-2.5 py-0.5 rounded-lg flex items-center gap-1 shadow">
                         <i class="fa-solid fa-eye text-[9px]"></i> <span>${game.views || 0}</span>
@@ -1477,12 +1657,12 @@
                             <div>
                                 <h3 onclick="openDetailsModal('${game.id}')" class="font-bold text-xs sm:text-sm text-white line-clamp-1 cursor-pointer hover:text-cyan-400">${game.title}</h3>
                                 <div class="flex items-center justify-between text-[10px] text-slate-400 mt-1">
-                                    <span class="truncate max-w-[60%]" title="${displayCat}">${displayCat}</span>
+                                    <span class="truncate max-w-[65%]" title="${displayCat}">${displayCat}</span>
                                     <div class="flex items-center gap-1.5">
-                                        <!-- تمت إزالة عرض سنة الإصدار من هنا ليبقى الكفر واضحاً تماماً وصنف اللعبة ظاهراً بدقة -->
                                         ${game.size ? `<span class="text-cyan-400 font-bold" dir="ltr">${game.size} GB</span>` : ''}
                                     </div>
                                 </div>
+                                ${recommenderBadgeHtml}
                             </div>
 
                             <div class="pt-1.5 border-t border-slate-800/80 flex items-center justify-between gap-1">
@@ -1627,6 +1807,8 @@
             const coverImage = document.getElementById('game-cover-url').value.trim();
             const youtube = document.getElementById('game-youtube').value.trim();
             const mainCategory = document.getElementById('game-main-category').value;
+            const recommenderName = document.getElementById('game-recommender-name').value.trim();
+            const recommenderNote = document.getElementById('game-recommender-note').value.trim();
 
             const selectedCats = Array.from(document.querySelectorAll('input[name="game-cat-checkbox"]:checked'))
                 .map(cb => cb.value);
@@ -1636,11 +1818,23 @@
                 .map(line => line.trim())
                 .filter(line => line.length > 0);
 
-            if (!title) { showToast("يرجى كتابة اسم اللعبة!"); return; }
-            if (!platform) { showToast("يرجى اختيار المنصة (PS4 / PS5 / الريترو) أولاً! ⚠️"); return; }
-            if (!coverImage) { showToast("يرجى إدخال رابط غلاف اللعبة الرئيسي!"); return; }
-            if (selectedCats.length === 0) { showToast("يرجى اختيار صنف واحد على الأقل!"); return; }
-            if (!arabic) { showToast("يرجى اختيار حالة اللغة العربية للعبة أولاً! ⚠️"); return; }
+            // التحديث الأول: تقييد جميع الحقول لتكون إلزامية قبل النشر
+            if (!title) { showToast("⚠️ يرجى كتابة اسم اللعبة أولاً!"); return; }
+            if (!platform) { showToast("⚠️ يرجى اختيار المنصة (PS4 / PS5 / الريترو) أولاً!"); return; }
+            if (selectedCats.length === 0) { showToast("⚠️ يرجى اختيار صنف واحد على الأقل!"); return; }
+            if (!size) { showToast("⚠️ يرجى إدخال حجم اللعبة (GB)!"); return; }
+            if (!year) { showToast("⚠️ يرجى إدخال سنة الإصدار!"); return; }
+            if (!director) { showToast("⚠️ يرجى إدخال اسم المخرج!"); return; }
+            if (!arabic) { showToast("⚠️ يرجى اختيار حالة اللغة العربية للعبة!"); return; }
+            if (!desc) { showToast("⚠️ يرجى كتابة نبذة مختصرة عن اللعبة!"); return; }
+            if (!coverImage) { showToast("⚠️ يرجى إدخال رابط غلاف اللعبة الرئيسي!"); return; }
+            if (rawImages.length === 0) { showToast("⚠️ يرجى إضافة رابط واحد على الأقل في لقطات الشاشة!"); return; }
+
+            // التحقق الإضافي إذا تم اختيار قسم "ترشيحات الأساطير"
+            if (selectedCats.includes(LEGENDS_CATEGORY)) {
+                if (!recommenderName) { showToast("⚠️ يرجى كتابة اسم الزبون المُرشِّح لهذا القسم!"); return; }
+                if (!recommenderNote) { showToast("⚠️ يرجى كتابة نصيحة ووصف الزبون للعبة!"); return; }
+            }
 
             saveBtn.disabled = true;
             saveBtn.innerText = editingId ? "💾 جاري حفظ التعديلات..." : "🚀 جاري نشر اللعبة...";
@@ -1657,7 +1851,9 @@
                 desc,
                 coverImage: coverImage,
                 images: rawImages,
-                youtube
+                youtube,
+                recommenderName,
+                recommenderNote
             };
 
             try {
@@ -1680,6 +1876,8 @@
                     document.getElementById('game-cover-url').value = "";
                     document.getElementById('game-images-box').value = "";
                     document.getElementById('game-youtube').value = "";
+                    document.getElementById('game-recommender-name').value = "";
+                    document.getElementById('game-recommender-note').value = "";
                     document.querySelectorAll('input[name="game-cat-checkbox"]').forEach(cb => cb.checked = false);
                     renderAdminCheckboxes();
                 }
@@ -1710,6 +1908,8 @@
             document.getElementById('game-cover-url').value = game.coverImage || game.image || '';
             document.getElementById('game-images-box').value = (game.images || []).join('\n');
             document.getElementById('game-youtube').value = game.youtube || '';
+            document.getElementById('game-recommender-name').value = game.recommenderName || '';
+            document.getElementById('game-recommender-note').value = game.recommenderNote || '';
 
             const gameCats = game.categories || [game.category].filter(Boolean);
             document.querySelectorAll('input[name="game-cat-checkbox"]').forEach(cb => {
@@ -1740,10 +1940,12 @@
             document.getElementById('game-cover-url').value = "";
             document.getElementById('game-images-box').value = "";
             document.getElementById('game-youtube').value = "";
+            document.getElementById('game-recommender-name').value = "";
+            document.getElementById('game-recommender-note').value = "";
             document.querySelectorAll('input[name="game-cat-checkbox"]').forEach(cb => cb.checked = false);
             renderAdminCheckboxes();
 
-            document.getElementById('admin-form-title').innerText = "إضافة لعبة جديدة:";
+            document.getElementById('admin-form-title').innerText = "إضافة لعبة جديدة (جميع الحقول مطلوبة):";
             document.getElementById('save-game-btn').innerText = "🚀 نشر اللعبة رسمياً";
             document.getElementById('cancel-edit-btn').classList.add('hidden');
         };
