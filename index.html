@@ -1264,6 +1264,7 @@
             document.getElementById('lightbox-modal').classList.remove('hidden');
         };
 
+        // التحديث الأول والثاني: إصلاح زر الرجوع للهاتف لكي يغلق النوافذ أو يعود بدلاً من الخروج من الموقع
         window.addEventListener('popstate', (event) => {
             const lightboxModal = document.getElementById('lightbox-modal');
             const detailsModal = document.getElementById('details-modal');
@@ -1330,11 +1331,17 @@
             const grid = document.getElementById('games-grid');
             const paginationContainer = document.getElementById('pagination-container');
 
+            // التحديث الثالث: البحث الذكي (يظهر الألعاب التي تبدأ بالبحث أو تطابقه تماماً بذكاء)
             let filtered = allGames.filter(g => {
                 const titleLower = g.title.toLowerCase();
                 const cats = g.categories || [g.category].filter(Boolean);
                 
-                const matchSearch = titleLower.includes(rawSearch) || cats.some(c => c.toLowerCase().includes(rawSearch));
+                let matchSearch = true;
+                if (rawSearch.length > 0) {
+                    const startsWithQuery = titleLower.startsWith(rawSearch);
+                    const exactMatchQuery = titleLower.includes(rawSearch);
+                    matchSearch = startsWithQuery || exactMatchQuery;
+                }
                 
                 let matchPlat = true;
                 if (selectedPlatform === "الكل") {
@@ -1646,6 +1653,19 @@
             if (!desc) { showToast("⚠️ يرجى كتابة نبذة مختصرة عن اللعبة!"); return; }
             if (!coverImage) { showToast("⚠️ يرجى إدخال رابط غلاف اللعبة الرئيسي!"); return; }
             if (rawImages.length === 0) { showToast("⚠️ يرجى إضافة رابط واحد على الأقل في لقطات الشاشة!"); return; }
+
+            // التحديث الرابع: منع تكرار نشر الألعاب (التحقق بالاسم بغض النظر عن حالة الأحرف الكبيرة وصغيرة)
+            const normalizedNewTitle = title.toLowerCase().replace(/\s+/g, '');
+            const existingGame = allGames.find(g => {
+                if (editingId && g.id === editingId) return false;
+                const normalizedExisting = (g.title || '').toLowerCase().replace(/\s+/g, '');
+                return normalizedExisting === normalizedNewTitle;
+            });
+
+            if (existingGame) {
+                showToast(`⚠️ تنبيه: اللعبة "${existingGame.title}" موجودة مسبقاً في المتجر!`);
+                return;
+            }
 
             saveBtn.disabled = true;
             saveBtn.innerText = editingId ? "💾 جاري حفظ التعديلات..." : "🚀 جاري نشر اللعبة...";
