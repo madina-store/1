@@ -654,10 +654,16 @@
         let isDataLoaded = false;
         let isSearchingActive = false;
 
+        // متغيرات استقرار الاتصال مع فايربيس بدون تغيير مدة الانتظار الأصلية
+        let unsubscribeGames = null;
+        let isReconnectingListener = false;
+        let lastResumeCheckTime = 0;
+
         window.addEventListener('online', () => {
             const banner = document.getElementById('offline-banner');
             if (banner) banner.classList.add('hidden');
             showToast("🟢 تم الاتصال بالإنترنت بنجاح!");
+            silentReconnectSync(true);
         });
 
         window.addEventListener('offline', () => {
@@ -707,6 +713,11 @@
             isDataLoaded = true;
             clearTimeout(connectionTimeout);
 
+            const banner = document.getElementById('offline-banner');
+            if (banner && navigator.onLine) {
+                banner.classList.add('hidden');
+            }
+
             const spinner = document.getElementById('loading-spinner');
             if (!spinner || spinner.style.display === 'none') return;
 
@@ -743,6 +754,46 @@
             if (banner) banner.classList.remove('hidden');
             filterAndRender();
         }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        async function silentReconnectSync(forceResetListener = false) {
+            if (isReconnectingListener) return;
+            isReconnectingListener = true;
+            try {
+                await loadStoreSettings(2);
+                if (forceResetListener || !unsubscribeGames) {
+                    initRealtimeGamesListener(true);
+                }
+            } catch (e) {
+            } finally {
+                setTimeout(() => {
+                    isReconnectingListener = false;
+                }, 1500);
+            }
+        }
+
+        function handleUserReturnToSite() {
+            const now = Date.now();
+            if (now - lastResumeCheckTime < 4000) return;
+            lastResumeCheckTime = now;
+
+            if (navigator.onLine) {
+                silentReconnectSync(allGames.length === 0);
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                handleUserReturnToSite();
+            }
+        });
+
+        window.addEventListener('focus', () => {
+            handleUserReturnToSite();
+        });
 
         function playSuccessSound() {
             try {
@@ -1063,6 +1114,50 @@
             return cats.includes(cat) || mainCat === cat;
         }
 
+        // دالة مساعدة للبحث الذكي وتقييم الأولوية
+        function normalizeSearchText(text) {
+            return (text || '')
+                .toLowerCase()
+                .replace(/[أإآا]/g, 'ا')
+                .replace(/ى/g, 'ي')
+                .replace(/ة/g, 'ه')
+                .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function getSmartSearchScore(game, rawQuery) {
+            const qNorm = normalizeSearchText(rawQuery);
+            const qCompact = qNorm.replace(/\s+/g, '');
+            if (!qCompact) return 1;
+
+            const titleNorm = normalizeSearchText(game.title || '');
+            const titleCompact = titleNorm.replace(/\s+/g, '');
+            const words = titleNorm.split(' ').filter(Boolean);
+
+            if (titleCompact === qCompact) return 1000;
+            if (titleNorm.startsWith(qNorm) || titleCompact.startsWith(qCompact)) return 900;
+            if (words.some(w => w.startsWith(qCompact))) return 800;
+
+            const queryTokens = qNorm.split(' ').filter(Boolean);
+            if (queryTokens.length > 1 && queryTokens.every(tok => titleNorm.includes(tok))) {
+                return 700;
+            }
+
+            if (titleNorm.includes(qNorm) || titleCompact.includes(qCompact)) {
+                return 600;
+            }
+
+            // بحث ذكي مرن عند كتابة حرف أو حروف متفرقة بالترتيب داخل اسم اللعبة
+            let pos = 0;
+            for (let i = 0; i < qCompact.length; i++) {
+                const foundIdx = titleCompact.indexOf(qCompact[i], pos);
+                if (foundIdx === -1) return 0;
+                pos = foundIdx + 1;
+            }
+            return 300;
+        }
+
         function renderCategoriesBar() {
             const allBtn = document.getElementById('cat-all-btn');
             const allCountBadge = document.getElementById('all-count-badge');
@@ -1264,7 +1359,6 @@
             document.getElementById('lightbox-modal').classList.remove('hidden');
         };
 
-        // التحديث الأول والثاني: إصلاح زر الرجوع للهاتف لكي يغلق النوافذ أو يعود بدلاً من الخروج من الموقع
         window.addEventListener('popstate', (event) => {
             const lightboxModal = document.getElementById('lightbox-modal');
             const detailsModal = document.getElementById('details-modal');
@@ -1327,22 +1421,13 @@
 
         window.filterAndRender = function() {
             const searchInputElem = document.getElementById('search-input');
-            const rawSearch = searchInputElem ? searchInputElem.value.trim().toLowerCase() : '';
+            const rawSearch = searchInputElem ? searchInputElem.value.trim() : '';
             const grid = document.getElementById('games-grid');
             const paginationContainer = document.getElementById('pagination-container');
 
-            // التحديث الثالث: البحث الذكي (يظهر الألعاب التي تبدأ بالبحث أو تطابقه تماماً بذكاء)
+            const scoreMap = new Map();
+
             let filtered = allGames.filter(g => {
-                const titleLower = g.title.toLowerCase();
-                const cats = g.categories || [g.category].filter(Boolean);
-                
-                let matchSearch = true;
-                if (rawSearch.length > 0) {
-                    const startsWithQuery = titleLower.startsWith(rawSearch);
-                    const exactMatchQuery = titleLower.includes(rawSearch);
-                    matchSearch = startsWithQuery || exactMatchQuery;
-                }
-                
                 let matchPlat = true;
                 if (selectedPlatform === "الكل") {
                     matchPlat = true;
@@ -1355,13 +1440,28 @@
                 }
 
                 let matchCat = isGameMatchingCategory(g, selectedCategory);
+                if (!matchPlat || !matchCat) return false;
 
-                return matchSearch && matchPlat && matchCat;
+                if (rawSearch.length > 0) {
+                    const score = getSmartSearchScore(g, rawSearch);
+                    if (score <= 0) return false;
+                    scoreMap.set(g.id, score);
+                }
+
+                return true;
             });
 
             renderCategoriesBar();
 
-            if (currentSort === 'newest') {
+            if (rawSearch.length > 0) {
+                filtered.sort((a, b) => {
+                    const diff = (scoreMap.get(b.id) || 0) - (scoreMap.get(a.id) || 0);
+                    if (diff !== 0) return diff;
+                    if (currentSort === 'newest') return (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
+                    if (currentSort === 'popular') return (b.views || 0) - (a.views || 0);
+                    return (a.title || '').localeCompare(b.title || '', 'ar');
+                });
+            } else if (currentSort === 'newest') {
                 filtered.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
             } else if (currentSort === 'popular') {
                 filtered.sort((a, b) => (b.views || 0) - (a.views || 0));
@@ -1545,42 +1645,52 @@
                 history.replaceState(null, '', window.location.pathname + window.location.search);
             }
             try {
-                await loadStoreSettings();
-                initRealtimeGamesListener();
+                await loadStoreSettings(2);
+                initRealtimeGamesListener(false);
             } catch (error) {
-                console.error("خطأ في الاتصال:", error);
-                showNetworkErrorState();
+                initRealtimeGamesListener(false);
             }
         }
 
-        async function loadStoreSettings() {
-            try {
-                const docSnap = await getDoc(doc(db, "settings", "general"));
-                if (docSnap.exists()) {
-                    const data = docSnap.data();
-                    if (data.logoUrl) {
-                        globalStoreLogo = data.logoUrl;
-                        const img = document.getElementById('store-logo-img');
-                        const fallback = document.getElementById('store-logo-fallback');
-                        img.src = data.logoUrl;
-                        img.classList.remove('hidden');
-                        fallback.classList.add('hidden');
+        async function loadStoreSettings(maxRetries = 2) {
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const docSnap = await getDoc(doc(db, "settings", "general"));
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        if (data.logoUrl) {
+                            globalStoreLogo = data.logoUrl;
+                            const img = document.getElementById('store-logo-img');
+                            const fallback = document.getElementById('store-logo-fallback');
+                            img.src = data.logoUrl;
+                            img.classList.remove('hidden');
+                            fallback.classList.add('hidden');
 
-                        const footerImg = document.getElementById('footer-logo-img');
-                        const footerFallback = document.getElementById('footer-logo-fallback');
-                        footerImg.src = data.logoUrl;
-                        footerImg.classList.remove('hidden');
-                        footerFallback.classList.add('hidden');
+                            const footerImg = document.getElementById('footer-logo-img');
+                            const footerFallback = document.getElementById('footer-logo-fallback');
+                            footerImg.src = data.logoUrl;
+                            footerImg.classList.remove('hidden');
+                            footerFallback.classList.add('hidden');
+                        }
+                    }
+                    return;
+                } catch (error) {
+                    if (attempt < maxRetries) {
+                        await sleep(900 * (attempt + 1));
                     }
                 }
-            } catch (error) {
-                console.error("خطأ في جلب الشعار:", error);
             }
         }
 
-        function initRealtimeGamesListener() {
+        function initRealtimeGamesListener(forceReset = false) {
+            if (unsubscribeGames && !forceReset) return;
+            if (unsubscribeGames && forceReset) {
+                try { unsubscribeGames(); } catch (e) {}
+                unsubscribeGames = null;
+            }
+
             const gamesRef = collection(db, "games");
-            onSnapshot(gamesRef, (snapshot) => {
+            unsubscribeGames = onSnapshot(gamesRef, (snapshot) => {
                 const newGamesList = [];
                 snapshot.forEach((docSnap) => {
                     newGamesList.push({ id: docSnap.id, ...docSnap.data() });
@@ -1594,8 +1704,13 @@
 
                 completeSecurityCheck();
             }, (error) => {
-                console.error("خطأ في المزامنة:", error);
-                showNetworkErrorState();
+                if (navigator.onLine) {
+                    setTimeout(() => {
+                        silentReconnectSync(true);
+                    }, 1200);
+                } else if (!isDataLoaded) {
+                    showNetworkErrorState();
+                }
             });
         }
 
@@ -1612,7 +1727,7 @@
                 try {
                     await setDoc(doc(db, "settings", "general"), { logoUrl: base64String }, { merge: true });
                     showToast("تم حفظ وتحديث شعار المتجر بنجاح 🌟");
-                    loadStoreSettings();
+                    loadStoreSettings(1);
                 } catch (error) {
                     showToast("خطأ أثناء حفظ الشعار");
                 }
@@ -1642,7 +1757,6 @@
                 .map(line => line.trim())
                 .filter(line => line.length > 0);
 
-            // التحقق من إجبارية جميع الحقول عند النشر
             if (!title) { showToast("⚠️ يرجى كتابة اسم اللعبة أولاً!"); return; }
             if (!platform) { showToast("⚠️ يرجى اختيار المنصة (PS4 / PS5 / الريترو) أولاً!"); return; }
             if (selectedCats.length === 0) { showToast("⚠️ يرجى اختيار صنف واحد على الأقل!"); return; }
@@ -1654,7 +1768,6 @@
             if (!coverImage) { showToast("⚠️ يرجى إدخال رابط غلاف اللعبة الرئيسي!"); return; }
             if (rawImages.length === 0) { showToast("⚠️ يرجى إضافة رابط واحد على الأقل في لقطات الشاشة!"); return; }
 
-            // التحديث الرابع: منع تكرار نشر الألعاب (التحقق بالاسم بغض النظر عن حالة الأحرف الكبيرة وصغيرة)
             const normalizedNewTitle = title.toLowerCase().replace(/\s+/g, '');
             const existingGame = allGames.find(g => {
                 if (editingId && g.id === editingId) return false;
