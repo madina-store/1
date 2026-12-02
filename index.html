@@ -90,7 +90,7 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-cyan-500 selection:text-black">
 
-    <!-- شاشة فحص الأمان المتصلة بسلاسة بالسيرفر -->
+    <!-- شاشة فحص الأمان وفحص الاتصال -->
     <div id="loading-spinner" class="spinner-overlay px-4 text-center">
         <div class="relative flex items-center justify-center mb-5">
             <div id="security-ring" class="shield-ring"></div>
@@ -98,16 +98,16 @@
                 <i class="fa-solid fa-shield-halved animate-pulse"></i>
             </div>
         </div>
-        <h2 id="security-title" class="text-base sm:text-lg font-black text-white tracking-wide">جاري الاتصال بقواعد البيانات...</h2>
+        <h2 id="security-title" class="text-base sm:text-lg font-black text-white tracking-wide">جاري إجراء فحص أمان الاتصال...</h2>
         <p id="security-subtitle" class="text-xs text-cyan-400/80 mt-1.5 flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-lock text-[10px]"></i> اتصال أمان مشفر فائق السرعة
+            <i class="fa-solid fa-lock text-[10px]"></i> اتصال أمان مشفر وفائق السرعة
         </p>
     </div>
 
-    <!-- تنبيه انقطاع الإنترنت الفعلي فقط -->
+    <!-- تنبيه انقطاع الإنترنت أو ضعفه -->
     <div id="offline-banner" class="hidden bg-rose-600 text-white text-xs font-bold text-center py-2.5 px-4 sticky top-0 z-50 flex items-center justify-center gap-3 shadow-lg">
         <i class="fa-solid fa-triangle-exclamation animate-bounce text-sm"></i>
-        <span>انقطع الاتصال بالإنترنت! يرجى التحقق من الشبكة.</span>
+        <span>الإنترنت عندك ضعيف أو منقطع حالياً! يرجى التحقق من الشبكة.</span>
         <button onclick="window.location.reload()" class="bg-black/40 hover:bg-black/60 text-white px-3 py-1 rounded-lg text-[11px] underline font-black transition">تحديث الصفحة</button>
     </div>
 
@@ -200,7 +200,7 @@
             </div>
         </section>
 
-        <!-- زر الفئات المنسدل -->
+        <!-- زر الفئات المنسدل الفخم بجانب زر الكل -->
         <section class="flex items-center gap-2.5 relative w-full">
             <button onclick="setCategory('الكل')" id="cat-all-btn" class="px-4 py-2.5 rounded-xl text-xs font-black transition flex items-center gap-1.5 shrink-0 shadow bg-[#0b0f19] border border-slate-800 text-slate-300 hover:border-cyan-400">
                 <span>الكل</span>
@@ -226,7 +226,7 @@
             </div>
         </section>
 
-        <!-- شبكة الألعاب -->
+        <!-- شبكة الألعاب المتمركزة تماماً -->
         <div id="games-anchor"></div>
         <section class="w-full">
             <div id="games-grid" class="games-grid-layout"></div>
@@ -466,7 +466,7 @@
         </div>
     </div>
 
-    <!-- سكربت فايربيس والمنطق البرمجي السريع والمستقر -->
+    <!-- سكربت فايربيس والمنطق البرمجي الآمن -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getFirestore, collection, onSnapshot, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
@@ -544,7 +544,6 @@
         let isDataLoaded = false;
         let isSearchingActive = false;
 
-        // مراقبة الاتصال الحقيقي بالإنترنت
         window.addEventListener('online', () => {
             const banner = document.getElementById('offline-banner');
             if (banner) banner.classList.add('hidden');
@@ -556,6 +555,12 @@
             if (banner) banner.classList.remove('hidden');
             showToast("🔴 انقطع الاتصال بالإنترنت!");
         });
+
+        const connectionTimeout = setTimeout(() => {
+            if (!isDataLoaded) {
+                showNetworkErrorState();
+            }
+        }, 18000);
 
         const searchItemsList = [
             "ألعاب PS4 🎮",
@@ -587,10 +592,10 @@
             }
         };
 
-        // إخفاء شاشة التحميل فوراً عند نجاح جلب البيانات من السيرفر تلقائياً
         function completeSecurityCheck() {
             if (isDataLoaded) return;
             isDataLoaded = true;
+            clearTimeout(connectionTimeout);
 
             const spinner = document.getElementById('loading-spinner');
             if (!spinner || spinner.style.display === 'none') return;
@@ -604,9 +609,9 @@
                 ring.classList.add('verified');
                 iconBox.className = "absolute inset-0 flex items-center justify-center text-emerald-400 text-3xl scale-110 transition-all duration-300";
                 iconBox.innerHTML = '<i class="fa-solid fa-shield-halved"></i>';
-                title.innerText = "تم الاتصال بنجاح ✓";
+                title.innerText = "أمان الاتصال ناجح ✓";
                 title.classList.replace('text-white', 'text-emerald-400');
-                subtitle.innerHTML = '<i class="fa-solid fa-lock text-emerald-400"></i> متجر المدينة جاهز بأقصى سرعة';
+                subtitle.innerHTML = '<i class="fa-solid fa-lock text-emerald-400"></i> اتصال أمان مشفر ومتجر المدينة جاهز';
             }
 
             setTimeout(() => {
@@ -614,7 +619,19 @@
                     spinner.style.opacity = '0';
                     setTimeout(() => spinner.style.display = 'none', 450);
                 }
-            }, 200);
+            }, 300);
+        }
+
+        function showNetworkErrorState() {
+            if (isDataLoaded) return;
+            const spinner = document.getElementById('loading-spinner');
+            if (spinner) {
+                spinner.style.opacity = '0';
+                setTimeout(() => spinner.style.display = 'none', 450);
+            }
+            const banner = document.getElementById('offline-banner');
+            if (banner) banner.classList.remove('hidden');
+            filterAndRender();
         }
 
         function playSuccessSound() {
@@ -919,6 +936,7 @@
             }
         };
 
+        // تحديث التنقل بين الصفحات مع دعم زر الرجوع في الهاتف
         window.changePage = function(page, pushToHistory = true) {
             if (page === currentPage) return;
             currentPage = page;
@@ -1174,6 +1192,7 @@
                 return;
             }
 
+            // الرجوع إلى الصفحة السابقة في قائمة الألعاب إذا كانت محفوظة في الحالة
             if (event.state && typeof event.state.page === 'number') {
                 if (currentPage !== event.state.page) {
                     currentPage = event.state.page;
@@ -1212,6 +1231,11 @@
         window.nextLightboxImage = function() {
             currentLightboxIndex = (currentLightboxIndex + 1) % currentLightboxImages.length;
             updateLightboxImage();
+        };
+
+        window.reloadStoreData = function() {
+            showToast("🔄 جاري إعادة تحديث الصفحة والاتصال...");
+            window.location.reload();
         };
 
         window.filterAndRender = function() {
@@ -1264,9 +1288,12 @@
                                 <i class="fa-solid fa-triangle-exclamation"></i>
                             </div>
                             <div class="space-y-1">
-                                <h3 class="text-cyan-300 font-black text-sm sm:text-base">جاري مزامنة الألعاب...</h3>
-                                <p class="text-slate-400 text-xs leading-relaxed max-w-sm">يرجى الانتظار لحظات لتتحمل الألعاب بسرعة فائقة.</p>
+                                <h3 class="text-cyan-300 font-black text-sm sm:text-base">الإنترنت ضعيف أو جاري فحص الأمان...</h3>
+                                <p class="text-slate-400 text-xs leading-relaxed max-w-sm">يرجى التحقق من الشبكة أو إعادة تحميل الصفحة.</p>
                             </div>
+                            <button onclick="reloadStoreData()" class="cyan-gradient-btn px-6 py-2.5 rounded-xl text-xs font-black shadow-lg flex items-center gap-2">
+                                <i class="fa-solid fa-rotate-right"></i> تحديث الصفحة الآن
+                            </button>
                         </div>
                     `;
                 } else if (rawSearch.length > 0) {
@@ -1428,6 +1455,7 @@
                 initRealtimeGamesListener();
             } catch (error) {
                 console.error("خطأ في الاتصال:", error);
+                showNetworkErrorState();
             }
         }
 
@@ -1456,7 +1484,6 @@
             }
         }
 
-        // الاستماع الفوري لقاعدة البيانات وتحديث واجهة المستخدم تلقائياً وبأقصى سرعة
         function initRealtimeGamesListener() {
             const gamesRef = collection(db, "games");
             onSnapshot(gamesRef, (snapshot) => {
@@ -1469,11 +1496,10 @@
                 renderHero();
                 resetHeroTimer();
                 filterAndRender();
-                
-                // إخفاء شاشة التحميل فور وصول البيانات بنجاح تام
                 completeSecurityCheck();
             }, (error) => {
-                console.error("خطأ في المزامنة السحابية:", error);
+                console.error("خطأ في المزامنة:", error);
+                showNetworkErrorState();
             });
         }
 
