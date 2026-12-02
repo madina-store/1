@@ -4,7 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>متجر المدينة | ذي قار - قضاء النصر</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js" crossorigin>
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js" crossorigin>
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js" crossorigin>
+    <script src="https://cdn.tailwindcss.com" defer></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
     <style>
@@ -239,7 +245,7 @@
                 <h3 class="text-lg font-black text-cyan-400 flex items-center gap-2">
                     <i class="fa-solid fa-shield-halved"></i> إدارة متجر المدينة
                 </h3>
-                <button onclick="document.getElementById('admin-panel').classList.add('hidden')" class="text-slate-400 hover:text-white text-sm">✕ إغلاق</button>
+                <button onclick="closeAdminPanel()" class="text-slate-400 hover:text-white text-sm">✕ إغلاق</button>
             </div>
             
             <div id="admin-login-box" class="space-y-3">
@@ -381,7 +387,7 @@
     <div id="details-modal" class="hidden fixed inset-0 z-50 bg-[#0b0f19] overflow-y-auto flex flex-col justify-between p-4 sm:p-6">
         <div class="max-w-xl mx-auto w-full space-y-4 pt-4 pb-20">
             <div id="modal-video-container" class="w-full aspect-video bg-black rounded-2xl overflow-hidden border border-slate-900 hidden">
-                <iframe id="modal-yt-iframe" src="" class="w-full h-full border-none" allowfullscreen></iframe>
+                <iframe id="modal-yt-iframe" src="about:blank" class="w-full h-full border-none" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" tabindex="-1"></iframe>
             </div>
 
             <div class="space-y-2.5 pt-1">
@@ -547,6 +553,11 @@
         let globalStoreLogo = "";
         let isDataLoaded = false;
         let isSearchingActive = false;
+        let detailsHistoryEntry = false;
+        let lightboxHistoryEntry = false;
+        let cartHistoryEntry = false;
+        let adminHistoryEntry = false;
+        let hasReceivedRealtimeSnapshot = false;
 
         window.addEventListener('online', () => {
             const banner = document.getElementById('offline-banner');
@@ -622,6 +633,22 @@
                     setTimeout(() => spinner.style.display = 'none', 450);
                 }
             }, 300);
+        }
+
+        function showCachedGamesImmediately() {
+            const spinner = document.getElementById('loading-spinner');
+            if (!spinner || spinner.style.display === 'none') return;
+
+            const title = document.getElementById('security-title');
+            const subtitle = document.getElementById('security-subtitle');
+            if (title) title.innerText = 'تم تحميل الألعاب المحفوظة';
+            if (subtitle) subtitle.innerHTML = '<i class="fa-solid fa-rotate text-cyan-400"></i> جارٍ تحديث أحدث الألعاب من Firebase...';
+
+            // اعرض الكتالوج المخزن فوراً، واترك مزامنة Firebase تعمل في الخلفية.
+            setTimeout(() => {
+                spinner.style.opacity = '0';
+                setTimeout(() => { spinner.style.display = 'none'; }, 250);
+            }, 120);
         }
 
         function showNetworkErrorState() {
@@ -784,14 +811,29 @@
             filterAndRender();
         };
 
+        function closeCartModal(fromPopState = false) {
+            const modal = document.getElementById('cart-modal');
+            if (modal) modal.classList.add('hidden');
+            if (!fromPopState && cartHistoryEntry) {
+                cartHistoryEntry = false;
+                history.back();
+            } else if (fromPopState) {
+                cartHistoryEntry = false;
+            }
+        }
+
         window.toggleCartModal = function() {
             const modal = document.getElementById('cart-modal');
-            const isHidden = modal.classList.contains('hidden');
-            if (isHidden) {
+            if (!modal) return;
+            if (modal.classList.contains('hidden')) {
                 modal.classList.remove('hidden');
                 renderCartItems();
+                if (!cartHistoryEntry) {
+                    history.pushState({ ...(history.state || {}), page: currentPage, madinaOverlay: 'cart' }, '', '#cart');
+                    cartHistoryEntry = true;
+                }
             } else {
-                modal.classList.add('hidden');
+                closeCartModal(false);
             }
         };
 
@@ -855,9 +897,13 @@
             window.open(`https://wa.me/9647858858844?text=${encodeURIComponent(msg)}`, '_blank');
         };
 
-        window.setPlatform = function(plat) {
+        window.setPlatform = function(plat, pushToHistory = true) {
+            if (plat === selectedPlatform) return;
             selectedPlatform = plat;
             currentPage = 1;
+            if (pushToHistory) {
+                history.pushState({ ...(history.state || {}), page: 1, selectedPlatform, selectedCategory }, '', '#platform');
+            }
             ['الكل', 'PS5', 'PS4', 'الريترو للـ PS4'].forEach(p => {
                 const btn = document.getElementById(`plat-${p}`);
                 if (btn) {
@@ -878,7 +924,6 @@
             if (menu.classList.contains('hidden')) {
                 menu.classList.remove('hidden');
                 arrow.classList.add('rotate-180');
-                history.pushState({ dropdownOpen: true }, '', '#categories');
             } else {
                 menu.classList.add('hidden');
                 arrow.classList.remove('rotate-180');
@@ -894,9 +939,19 @@
             }
         });
 
-        window.setCategory = function(cat) {
+        window.setCategory = function(cat, pushToHistory = true) {
+            if (cat === selectedCategory) {
+                const menu = document.getElementById('categories-dropdown-menu');
+                const arrow = document.getElementById('dropdown-arrow-icon');
+                if (menu) menu.classList.add('hidden');
+                if (arrow) arrow.classList.remove('rotate-180');
+                return;
+            }
             selectedCategory = cat;
             currentPage = 1;
+            if (pushToHistory) {
+                history.pushState({ ...(history.state || {}), page: 1, selectedPlatform, selectedCategory }, '', '#category');
+            }
             renderCategoriesBar();
             filterAndRender();
             
@@ -918,9 +973,10 @@
 
             if (query.length > 0 && !isSearchingActive) {
                 isSearchingActive = true;
-                history.pushState({ search: true }, '', '#search');
+                history.replaceState({ ...(history.state || {}), page: 1, selectedPlatform, selectedCategory }, '', '#search');
             } else if (query.length === 0 && isSearchingActive) {
                 isSearchingActive = false;
+                history.replaceState({ ...(history.state || {}), page: 1, selectedPlatform, selectedCategory }, '', window.location.pathname + window.location.search);
             }
 
             currentPage = 1;
@@ -942,7 +998,7 @@
             if (page === currentPage) return;
             currentPage = page;
             if (pushToHistory) {
-                history.pushState({ page: page }, '', page > 1 ? `#page-${page}` : window.location.pathname + window.location.search);
+                history.pushState({ ...(history.state || {}), page, selectedPlatform, selectedCategory }, '', page > 1 ? `#page-${page}` : window.location.pathname + window.location.search);
             }
             filterAndRender();
             const gamesAnchor = document.getElementById('games-anchor');
@@ -1053,6 +1109,34 @@
             if (featuredGames.length > 0) { openDetailsModal(featuredGames[heroIndex].id); }
         };
 
+        function stopYoutubePlayback() {
+            const iframe = document.getElementById('modal-yt-iframe');
+            if (!iframe) return;
+            try {
+                iframe.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'stopVideo', args: [] }), '*');
+                iframe.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), '*');
+            } catch (error) {
+                // إزالة إطار الفيديو أدناه توقفه حتى لو رفض المتصفح postMessage.
+            }
+            iframe.src = 'about:blank';
+        }
+
+        function closeLightboxModal(fromPopState = false) {
+            const modal = document.getElementById('lightbox-modal');
+            if (modal) modal.classList.add('hidden');
+            if (fromPopState) lightboxHistoryEntry = false;
+        }
+
+        function closeDetailsModal(fromPopState = false) {
+            stopYoutubePlayback();
+            const videoContainer = document.getElementById('modal-video-container');
+            const detailsModal = document.getElementById('details-modal');
+            if (videoContainer) videoContainer.classList.add('hidden');
+            if (detailsModal) detailsModal.classList.add('hidden');
+            document.body.classList.remove('modal-active');
+            if (fromPopState) detailsHistoryEntry = false;
+        }
+
         window.openDetailsModal = function(gameId) {
             const game = allGames.find(g => g.id === gameId);
             if (!game) return;
@@ -1116,13 +1200,24 @@
             const videoContainer = document.getElementById('modal-video-container');
             const ytIframe = document.getElementById('modal-yt-iframe');
             if (game.youtube) {
-                let embedUrl = game.youtube;
-                if (game.youtube.includes('watch?v=')) { embedUrl = game.youtube.replace('watch?v=', 'embed/'); }
-                else if (game.youtube.includes('youtu.be/')) { embedUrl = game.youtube.replace('youtu.be/', 'www.youtube.com/embed/'); }
+                let embedUrl = game.youtube.trim();
+                try {
+                    const parsedUrl = new URL(embedUrl);
+                    let videoId = '';
+                    if (parsedUrl.hostname.includes('youtu.be')) videoId = parsedUrl.pathname.split('/').filter(Boolean)[0] || '';
+                    else if (parsedUrl.pathname.includes('/embed/')) videoId = parsedUrl.pathname.split('/embed/')[1].split('/')[0];
+                    else videoId = parsedUrl.searchParams.get('v') || '';
+                    if (videoId) {
+                        embedUrl = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?playsinline=1&enablejsapi=1&rel=0&origin=${encodeURIComponent(window.location.origin)}`;
+                    }
+                } catch (error) {
+                    console.warn('رابط فيديو يوتيوب غير صالح:', error);
+                }
+                ytIframe.setAttribute('tabindex', '-1');
                 ytIframe.src = embedUrl;
                 videoContainer.classList.remove('hidden');
             } else {
-                ytIframe.src = '';
+                stopYoutubePlayback();
                 videoContainer.classList.add('hidden');
             }
 
@@ -1148,36 +1243,52 @@
                 addToCart(game.id, e);
             };
 
-            history.pushState({ modal: 'game', page: currentPage }, '', '#game');
-            document.getElementById('details-modal').classList.remove('hidden');
+            const detailsModal = document.getElementById('details-modal');
+            if (detailsModal.classList.contains('hidden')) {
+                history.pushState({ ...(history.state || {}), modal: 'game', page: currentPage, madinaOverlay: 'game' }, '', '#game');
+                detailsHistoryEntry = true;
+            }
+            detailsModal.classList.remove('hidden');
             document.body.classList.add('modal-active');
         };
 
         window.openLightbox = function(index) {
-            currentLightboxIndex = index;
+            if (!currentLightboxImages.length) return;
+            currentLightboxIndex = Math.max(0, Math.min(index, currentLightboxImages.length - 1));
             updateLightboxImage();
-            history.pushState({ modal: 'image', page: currentPage }, '', '#image');
-            document.getElementById('lightbox-modal').classList.remove('hidden');
+            const lightboxModal = document.getElementById('lightbox-modal');
+            if (lightboxModal.classList.contains('hidden')) {
+                history.pushState({ ...(history.state || {}), modal: 'image', page: currentPage, madinaOverlay: 'image' }, '', '#image');
+                lightboxHistoryEntry = true;
+            }
+            lightboxModal.classList.remove('hidden');
         };
 
         window.addEventListener('popstate', (event) => {
             const lightboxModal = document.getElementById('lightbox-modal');
             const detailsModal = document.getElementById('details-modal');
+            const cartModal = document.getElementById('cart-modal');
             const categoriesMenu = document.getElementById('categories-dropdown-menu');
             const searchInput = document.getElementById('search-input');
 
+            // كل طبقة واجهة تُغلق بسجل رجوع واحد فقط، مع إيقاف الفيديو فوراً.
             if (lightboxModal && !lightboxModal.classList.contains('hidden')) {
-                lightboxModal.classList.add('hidden');
+                closeLightboxModal(true);
                 return;
             }
-
             if (detailsModal && !detailsModal.classList.contains('hidden')) {
-                document.getElementById('modal-yt-iframe').src = '';
-                detailsModal.classList.add('hidden');
-                document.body.classList.remove('modal-active');
+                closeDetailsModal(true);
                 return;
             }
-
+            if (cartModal && !cartModal.classList.contains('hidden')) {
+                closeCartModal(true);
+                return;
+            }
+            const adminPanel = document.getElementById('admin-panel');
+            if (adminPanel && !adminPanel.classList.contains('hidden')) {
+                closeAdminPanel(true);
+                return;
+            }
             if (categoriesMenu && !categoriesMenu.classList.contains('hidden')) {
                 categoriesMenu.classList.add('hidden');
                 const arrow = document.getElementById('dropdown-arrow-icon');
@@ -1185,22 +1296,27 @@
                 return;
             }
 
-            if (isSearchingActive && searchInput && searchInput.value.trim() !== '') {
-                searchInput.value = '';
-                isSearchingActive = false;
-                togglePlaceholderVisibility();
-                filterAndRender();
-                return;
-            }
+            const previousState = event.state || {};
+            const restoredPlatform = typeof previousState.selectedPlatform === 'string' ? previousState.selectedPlatform : 'الكل';
+            const restoredCategory = typeof previousState.selectedCategory === 'string' ? previousState.selectedCategory : 'الكل';
+            let listStateChanged = false;
 
-            // الرجوع إلى الصفحة السابقة في قائمة الألعاب إذا كانت محفوظة في الحالة
-            if (event.state && typeof event.state.page === 'number') {
-                if (currentPage !== event.state.page) {
-                    currentPage = event.state.page;
-                    filterAndRender();
-                    const gamesAnchor = document.getElementById('games-anchor');
-                    if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
-                }
+            if (restoredPlatform !== selectedPlatform) {
+                window.setPlatform(restoredPlatform, false);
+                listStateChanged = true;
+            }
+            if (restoredCategory !== selectedCategory) {
+                window.setCategory(restoredCategory, false);
+                listStateChanged = true;
+            }
+            if (typeof previousState.page === 'number' && currentPage !== previousState.page) {
+                currentPage = previousState.page;
+                listStateChanged = true;
+            }
+            if (listStateChanged) {
+                filterAndRender();
+                const gamesAnchor = document.getElementById('games-anchor');
+                if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
                 return;
             }
 
@@ -1212,9 +1328,7 @@
                 return;
             }
 
-            if (selectedCategory !== "الكل") {
-                setCategory("الكل");
-            }
+            if (selectedCategory !== 'الكل') setCategory('الكل');
         });
 
         window.updateLightboxImage = function() {
@@ -1445,32 +1559,30 @@
             }
         };
 
-        async function initStore() {
-            if (window.location.hash) {
-                history.replaceState({ page: 1 }, '', window.location.pathname + window.location.search);
-            } else {
-                history.replaceState({ page: 1 }, '', window.location.href);
-            }
+        function initStore() {
+            history.replaceState({ page: 1 }, '', window.location.pathname + window.location.search);
 
-            // اعرض آخر نسخة محفوظة فوراً لتقليل وقت الانتظار، ثم حدّثها من Firebase.
+            // ابدأ الاتصال مع Firebase أولاً، ثم اعرض النسخة المحلية بالتوازي دون انتظار الشبكة.
+            initRealtimeGamesListener();
+
             try {
                 const cachedGames = localStorage.getItem(GAMES_CACHE_KEY);
                 if (cachedGames) {
                     const parsed = JSON.parse(cachedGames);
-                    if (Array.isArray(parsed)) {
+                    if (!hasReceivedRealtimeSnapshot && Array.isArray(parsed) && parsed.length > 0) {
                         allGames = parsed.map(normalizeGame).filter(Boolean);
                         renderCategoriesBar();
                         renderHero();
                         resetHeroTimer();
                         filterAndRender();
+                        if (allGames.length > 0) showCachedGamesImmediately();
                     }
                 }
             } catch (cacheError) {
                 console.warn('تعذر قراءة النسخة المحلية للألعاب:', cacheError);
             }
 
-            // لا ننتظر تحميل الإعدادات/الشعار قبل بدء الاستماع للألعاب.
-            initRealtimeGamesListener();
+            // إعدادات الشعار لا تؤخر ظهور الألعاب ولا اتصالها المباشر.
             loadStoreSettings();
         }
 
@@ -1516,6 +1628,7 @@
             if (gamesUnsubscribe) gamesUnsubscribe();
             const gamesRef = collection(db, "games");
             gamesUnsubscribe = onSnapshot(gamesRef, (snapshot) => {
+                hasReceivedRealtimeSnapshot = true;
                 // collection بدون limit يجلب جميع مستندات games المسموح بها بقواعد Firestore.
                 const newGamesList = [];
                 snapshot.forEach((docSnap) => {
@@ -1657,7 +1770,7 @@
                     renderAdminCheckboxes();
                 }
                 
-                document.getElementById('admin-panel').classList.add('hidden');
+                closeAdminPanel(false);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             } catch (error) {
                 console.error("خطأ النشر:", error);
@@ -1754,23 +1867,40 @@
             showToast("تسجيل خروج ناجح.");
         };
 
+        window.closeAdminPanel = function(fromPopState = false) {
+            const panel = document.getElementById('admin-panel');
+            if (panel) panel.classList.add('hidden');
+            if (fromPopState) {
+                adminHistoryEntry = false;
+            } else if (adminHistoryEntry) {
+                adminHistoryEntry = false;
+                history.back();
+            }
+        };
+
         window.toggleAdminPanel = function() {
             const panel = document.getElementById('admin-panel');
             const loginBox = document.getElementById('admin-login-box');
             const dashboard = document.getElementById('admin-dashboard');
+            if (!panel) return;
 
-            if (panel) {
-                panel.classList.toggle('hidden');
-                if (!panel.classList.contains('hidden')) {
-                    panel.scrollIntoView({ behavior: 'smooth' });
-                    if (!isAdminLoggedIn) {
-                        if (loginBox) loginBox.classList.remove('hidden');
-                        if (dashboard) dashboard.classList.add('hidden');
-                    } else {
-                        if (loginBox) loginBox.classList.add('hidden');
-                        if (dashboard) dashboard.classList.remove('hidden');
-                    }
-                }
+            if (!panel.classList.contains('hidden')) {
+                closeAdminPanel(false);
+                return;
+            }
+
+            panel.classList.remove('hidden');
+            if (!adminHistoryEntry) {
+                history.pushState({ ...(history.state || {}), page: currentPage, madinaOverlay: 'admin' }, '', '#admin');
+                adminHistoryEntry = true;
+            }
+            panel.scrollIntoView({ behavior: 'smooth' });
+            if (!isAdminLoggedIn) {
+                if (loginBox) loginBox.classList.remove('hidden');
+                if (dashboard) dashboard.classList.add('hidden');
+            } else {
+                if (loginBox) loginBox.classList.add('hidden');
+                if (dashboard) dashboard.classList.remove('hidden');
             }
         };
 
