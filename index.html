@@ -526,6 +526,8 @@
         ];
 
         let allGames = [];
+        const GAMES_CACHE_KEY = 'madina_games_cache_v1';
+        let gamesUnsubscribe = null;
         let selectedPlatform = "الكل";
         let selectedCategory = "الكل";
         let currentSort = "newest";
@@ -534,8 +536,10 @@
 
         let heroIndex = 0;
         let heroInterval = null;
-        let cart = JSON.parse(localStorage.getItem('madina_cart') || '[]');
-        let viewedGamesSession = JSON.parse(localStorage.getItem('madina_viewed_games') || '[]');
+        let cart = [];
+        let viewedGamesSession = [];
+        try { const savedCart = JSON.parse(localStorage.getItem('madina_cart') || '[]'); cart = Array.isArray(savedCart) ? savedCart : []; } catch (e) { cart = []; }
+        try { const savedViews = JSON.parse(localStorage.getItem('madina_viewed_games') || '[]'); viewedGamesSession = Array.isArray(savedViews) ? savedViews : []; } catch (e) { viewedGamesSession = []; }
         let isAdminLoggedIn = false;
 
         let currentLightboxImages = [];
@@ -557,10 +561,8 @@
         });
 
         const connectionTimeout = setTimeout(() => {
-            if (!isDataLoaded) {
-                showNetworkErrorState();
-            }
-        }, 18000);
+            if (!isDataLoaded) showNetworkErrorState();
+        }, 12000);
 
         const searchItemsList = [
             "ألعاب PS4 🎮",
@@ -623,11 +625,10 @@
         }
 
         function showNetworkErrorState() {
-            if (isDataLoaded) return;
             const spinner = document.getElementById('loading-spinner');
-            if (spinner) {
+            if (spinner && !isDataLoaded) {
                 spinner.style.opacity = '0';
-                setTimeout(() => spinner.style.display = 'none', 450);
+                setTimeout(() => { if (spinner) spinner.style.display = 'none'; }, 450);
             }
             const banner = document.getElementById('offline-banner');
             if (banner) banner.classList.remove('hidden');
@@ -1245,7 +1246,7 @@
             const paginationContainer = document.getElementById('pagination-container');
 
             let filtered = allGames.filter(g => {
-                const titleLower = g.title.toLowerCase();
+                const titleLower = String(g.title || '').toLowerCase();
                 
                 let matchSearch = true;
                 if (rawSearch.length > 0) {
@@ -1450,13 +1451,40 @@
             } else {
                 history.replaceState({ page: 1 }, '', window.location.href);
             }
+
+            // اعرض آخر نسخة محفوظة فوراً لتقليل وقت الانتظار، ثم حدّثها من Firebase.
             try {
-                await loadStoreSettings();
-                initRealtimeGamesListener();
-            } catch (error) {
-                console.error("خطأ في الاتصال:", error);
-                showNetworkErrorState();
+                const cachedGames = localStorage.getItem(GAMES_CACHE_KEY);
+                if (cachedGames) {
+                    const parsed = JSON.parse(cachedGames);
+                    if (Array.isArray(parsed)) {
+                        allGames = parsed.map(normalizeGame).filter(Boolean);
+                        renderCategoriesBar();
+                        renderHero();
+                        resetHeroTimer();
+                        filterAndRender();
+                    }
+                }
+            } catch (cacheError) {
+                console.warn('تعذر قراءة النسخة المحلية للألعاب:', cacheError);
             }
+
+            // لا ننتظر تحميل الإعدادات/الشعار قبل بدء الاستماع للألعاب.
+            initRealtimeGamesListener();
+            loadStoreSettings();
+        }
+
+        function normalizeGame(game) {
+            if (!game || typeof game !== 'object') return null;
+            const title = typeof game.title === 'string' ? game.title.trim() : '';
+            if (!title) return null;
+            const categories = Array.isArray(game.categories)
+                ? game.categories.filter(value => typeof value === 'string' && value.trim())
+                : (typeof game.category === 'string' && game.category ? [game.category] : []);
+            const images = Array.isArray(game.images)
+                ? game.images.filter(value => typeof value === 'string' && value.trim())
+                : [];
+            return { ...game, title, categories, images, views: Number(game.views) || 0 };
         }
 
         async function loadStoreSettings() {
@@ -1485,18 +1513,34 @@
         }
 
         function initRealtimeGamesListener() {
+            if (gamesUnsubscribe) gamesUnsubscribe();
             const gamesRef = collection(db, "games");
-            onSnapshot(gamesRef, (snapshot) => {
+            gamesUnsubscribe = onSnapshot(gamesRef, (snapshot) => {
+                // collection بدون limit يجلب جميع مستندات games المسموح بها بقواعد Firestore.
                 const newGamesList = [];
                 snapshot.forEach((docSnap) => {
-                    newGamesList.push({ id: docSnap.id, ...docSnap.data() });
+                    const normalized = normalizeGame({ id: docSnap.id, ...docSnap.data() });
+                    if (normalized) newGamesList.push(normalized);
                 });
                 allGames = newGamesList;
+
+                try {
+                    const cachePayload = JSON.stringify(allGames);
+                    // تجنب تجاوز حصة localStorage على الأجهزة ذات المساحة المحدودة.
+                    if (cachePayload.length < 3500000) localStorage.setItem(GAMES_CACHE_KEY, cachePayload);
+                } catch (cacheError) {
+                    console.warn('تعذر تحديث النسخة المحلية للألعاب:', cacheError);
+                }
+
                 renderCategoriesBar();
                 renderHero();
                 resetHeroTimer();
                 filterAndRender();
                 completeSecurityCheck();
+                if (navigator.onLine) {
+                    const banner = document.getElementById('offline-banner');
+                    if (banner) banner.classList.add('hidden');
+                }
             }, (error) => {
                 console.error("خطأ في المزامنة:", error);
                 showNetworkErrorState();
