@@ -243,17 +243,14 @@
             </div>
             
             <div id="admin-login-box" class="space-y-3">
-                <div class="bg-cyan-500/10 border border-cyan-500/30 p-3 rounded-xl text-xs text-cyan-300 mb-2">
-                    🔒 لوحة الإدارة محمية بالكامل. يرجى تسجيل الدخول بالبريد الإلكتروني وكلمة المرور الخاصة بك بصفتك المدير فقط للوصول إلى أدوات التحكم.
-                </div>
-                <input type="email" id="admin-email" placeholder="البريد الإلكتروني للمدير" class="w-full bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
-                <input type="password" id="admin-password" placeholder="كلمة المرور" class="w-full bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
+                <input type="email" id="admin-email" placeholder="مفتاح الهوية الرقمية" class="w-full bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
+                <input type="password" id="admin-password" placeholder="الرمز الأمني الخاص" class="w-full bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
                 <button onclick="loginAdmin()" class="cyan-gradient-btn w-full py-3 rounded-xl font-black text-sm">دخول الإدارة</button>
             </div>
 
             <div id="admin-dashboard" class="hidden space-y-4 border-t border-slate-900 pt-4">
                 <div class="flex justify-between items-center">
-                    <span class="text-emerald-400 text-xs font-bold">🟢 متصل بصلاحيات المشرف (أنت المدير الوحيد)</span>
+                    <span class="text-emerald-400 text-xs font-bold">🟢 متصل بصلاحيات المشرف</span>
                     <button onclick="logoutAdmin()" class="text-red-400 text-xs hover:underline">تسجيل خروج</button>
                 </div>
 
@@ -939,10 +936,20 @@
             }
         };
 
-        window.changePage = function(page) {
+        // تحديث التنقل بين الصفحات مع دعم زر الرجوع في الهاتف
+        window.changePage = function(page, pushToHistory = true) {
+            if (page === currentPage) return;
             currentPage = page;
+            if (pushToHistory) {
+                history.pushState({ page: page }, '', page > 1 ? `#page-${page}` : window.location.pathname + window.location.search);
+            }
             filterAndRender();
-            window.scrollTo({ top: 300, behavior: 'smooth' });
+            const gamesAnchor = document.getElementById('games-anchor');
+            if (gamesAnchor) {
+                gamesAnchor.scrollIntoView({ behavior: 'smooth' });
+            } else {
+                window.scrollTo({ top: 300, behavior: 'smooth' });
+            }
         };
 
         function isGameMatchingCategory(game, cat) {
@@ -1140,7 +1147,7 @@
                 addToCart(game.id, e);
             };
 
-            history.pushState({ modal: 'game' }, '', '#game');
+            history.pushState({ modal: 'game', page: currentPage }, '', '#game');
             document.getElementById('details-modal').classList.remove('hidden');
             document.body.classList.add('modal-active');
         };
@@ -1148,7 +1155,7 @@
         window.openLightbox = function(index) {
             currentLightboxIndex = index;
             updateLightboxImage();
-            history.pushState({ modal: 'image' }, '', '#image');
+            history.pushState({ modal: 'image', page: currentPage }, '', '#image');
             document.getElementById('lightbox-modal').classList.remove('hidden');
         };
 
@@ -1182,6 +1189,25 @@
                 isSearchingActive = false;
                 togglePlaceholderVisibility();
                 filterAndRender();
+                return;
+            }
+
+            // الرجوع إلى الصفحة السابقة في قائمة الألعاب إذا كانت محفوظة في الحالة
+            if (event.state && typeof event.state.page === 'number') {
+                if (currentPage !== event.state.page) {
+                    currentPage = event.state.page;
+                    filterAndRender();
+                    const gamesAnchor = document.getElementById('games-anchor');
+                    if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
+                }
+                return;
+            }
+
+            if (currentPage > 1) {
+                currentPage = 1;
+                filterAndRender();
+                const gamesAnchor = document.getElementById('games-anchor');
+                if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
                 return;
             }
 
@@ -1420,7 +1446,9 @@
 
         async function initStore() {
             if (window.location.hash) {
-                history.replaceState(null, '', window.location.pathname + window.location.search);
+                history.replaceState({ page: 1 }, '', window.location.pathname + window.location.search);
+            } else {
+                history.replaceState({ page: 1 }, '', window.location.href);
             }
             try {
                 await loadStoreSettings();
@@ -1666,14 +1694,14 @@
             const email = document.getElementById('admin-email').value.trim();
             const password = document.getElementById('admin-password').value.trim();
             if (!email || !password) {
-                showToast("⚠️ يرجى إدخال البريد الإلكتروني وكلمة المرور!");
+                showToast("⚠️ يرجى إدخال مفتاح الهوية والرمز الأمني!");
                 return;
             }
             try {
                 await signInWithEmailAndPassword(auth, email, password);
                 showToast("تم تسجيل الدخول بنجاح يا أسطورة! 👑");
             } catch (error) {
-                showToast("فشل تسجيل الدخول: تأكد من صحة البريد أو كلمة المرور.");
+                showToast("فشل التحقق: تأكد من صحة البيانات المدخلة.");
             }
         };
 
@@ -1691,7 +1719,6 @@
                 panel.classList.toggle('hidden');
                 if (!panel.classList.contains('hidden')) {
                     panel.scrollIntoView({ behavior: 'smooth' });
-                    // التحقق الأمني: إذا لم يكن مسجلاً الدخول كمدير، إظهار خانة تسجيل الدخول حصراً وإخفاء اللوحة
                     if (!isAdminLoggedIn) {
                         if (loginBox) loginBox.classList.remove('hidden');
                         if (dashboard) dashboard.classList.add('hidden');
