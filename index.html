@@ -8,25 +8,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
     <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Cairo', sans-serif;
-            background-color: #05070b;
-            color: #ffffff;
-            overflow-x: hidden;
-            margin: 0;
-            padding: 0;
-        }
-
-        body.modal-active {
-            overflow: hidden;
-            position: fixed;
-            width: 100%;
-            height: 100%;
-        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Cairo', sans-serif; background-color: #05070b; color: #ffffff; overflow-x: hidden; margin: 0; padding: 0; }
+        body.modal-active { overflow: hidden; position: fixed; width: 100%; height: 100%; }
 
         @keyframes ledEdgeSweep {
             0% { transform: rotate(0deg); opacity: 0; }
@@ -39,130 +23,47 @@
             100% { transform: rotate(-180deg); opacity: 0; }
         }
 
-        .search-led-container {
-            position: relative;
-            border-radius: 9999px;
-            padding: 2px;
-            background: #141b2d;
-            overflow: hidden;
-            width: 100%;
-        }
-
+        .search-led-container { position: relative; border-radius: 9999px; padding: 2px; background: #141b2d; overflow: hidden; width: 100%; }
         .search-led-container::before {
-            content: '';
-            position: absolute;
-            top: -150%;
-            left: -25%;
-            width: 150%;
-            height: 400%;
-            background: conic-gradient(
-                from 0deg at 50% 50%,
-                transparent 0deg,
-                #06b6d4 15deg,
-                #38bdf8 30deg,
-                #a855f7 45deg,
-                #ec4899 55deg,
-                transparent 70deg,
-                transparent 360deg
-            );
+            content: ''; position: absolute; top: -150%; left: -25%; width: 150%; height: 400%;
+            background: conic-gradient(from 0deg at 50% 50%, transparent 0deg, #06b6d4 15deg, #38bdf8 30deg, #a855f7 45deg, #ec4899 55deg, transparent 70deg, transparent 360deg);
             animation: ledEdgeSweep 5.5s ease-in-out infinite;
         }
+        .search-led-inner { position: relative; background: #090d16; border-radius: 9999px; z-index: 1; }
 
-        .search-led-inner {
-            position: relative;
-            background: #090d16;
-            border-radius: 9999px;
-            z-index: 1;
-        }
-
-        @keyframes animStylePulse {
-            0% { opacity: 0; transform: scale(0.88); }
-            15% { opacity: 1; transform: scale(1.03); }
-            25% { transform: scale(1); }
-            80% { opacity: 1; transform: scale(1); }
-            100% { opacity: 0; transform: scale(0.92); }
-        }
-
-        @keyframes animStyleSlideUp {
-            0% { opacity: 0; transform: translateY(10px); }
-            20% { opacity: 1; transform: translateY(0); }
-            80% { opacity: 1; transform: translateY(0); }
-            100% { opacity: 0; transform: translateY(-10px); }
-        }
-
-        @keyframes animStyleGlowSlide {
-            0% { opacity: 0; transform: translateX(-12px); filter: blur(3px); }
-            20% { opacity: 1; transform: translateX(0); filter: blur(0); }
-            80% { opacity: 1; transform: translateX(0); filter: blur(0); }
-            100% { opacity: 0; transform: translateX(12px); filter: blur(3px); }
-        }
+        @keyframes animStylePulse { 0% { opacity: 0; transform: scale(0.88); } 15% { opacity: 1; transform: scale(1.03); } 25% { transform: scale(1); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.92); } }
+        @keyframes animStyleSlideUp { 0% { opacity: 0; transform: translateY(10px); } 20% { opacity: 1; transform: translateY(0); } 80% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-10px); } }
+        @keyframes animStyleGlowSlide { 0% { opacity: 0; transform: translateX(-12px); filter: blur(3px); } 20% { opacity: 1; transform: translateX(0); filter: blur(0); } 80% { opacity: 1; transform: translateX(0); filter: blur(0); } 100% { opacity: 0; transform: translateX(12px); filter: blur(3px); } }
 
         .search-anim-pulse { animation: animStylePulse 3.2s ease-in-out forwards; }
         .search-anim-slide { animation: animStyleSlideUp 3.2s ease-in-out forwards; }
         .search-anim-glow { animation: animStyleGlowSlide 3.2s ease-in-out forwards; }
 
-        @keyframes footerGlow {
-            0%, 100% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-        }
-
-        .footer-neon-wrap {
-            position: relative;
-            border-radius: 1.75rem;
-            overflow: hidden;
-            padding: 2.5px;
-            background: #0b0f19;
-            width: 100%;
-        }
-
+        @keyframes footerGlow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+        .footer-neon-wrap { position: relative; border-radius: 1.75rem; overflow: hidden; padding: 2.5px; background: #0b0f19; width: 100%; }
         .footer-neon-wrap::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
-            background: linear-gradient(120deg, #06b6d4, #38bdf8, #a855f7, #06b6d4);
-            background-size: 300% 300%;
-            animation: footerGlow 5s ease infinite;
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: linear-gradient(120deg, #06b6d4, #38bdf8, #a855f7, #06b6d4); background-size: 300% 300%; animation: footerGlow 5s ease infinite;
         }
-
-        .footer-neon-inner {
-            position: relative;
-            background: #070a12;
-            border-radius: 1.6rem;
-            z-index: 1;
-        }
+        .footer-neon-inner { position: relative; background: #070a12; border-radius: 1.6rem; z-index: 1; }
 
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        .cyan-gradient-btn {
-            background: linear-gradient(135deg, #38bdf8 0%, #06b6d4 100%);
-            color: #05070b;
-        }
+        .cyan-gradient-btn { background: linear-gradient(135deg, #38bdf8 0%, #06b6d4 100%); color: #05070b; }
 
         @keyframes flyToCart {
             0% { opacity: 1; transform: translate(0, 0) scale(1); }
             50% { opacity: 0.85; transform: translate(var(--dx), var(--dy)) scale(0.45) rotate(20deg); }
             100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.1); }
         }
-
         .flying-item {
-            position: fixed;
-            z-index: 99999;
-            width: 50px;
-            height: 50px;
-            object-fit: cover;
-            border-radius: 12px;
-            border: 2px solid #06b6d4;
-            box-shadow: 0 0 25px #06b6d4;
-            pointer-events: none;
+            position: fixed; z-index: 99999; width: 50px; height: 50px; object-fit: cover; border-radius: 12px;
+            border: 2px solid #06b6d4; box-shadow: 0 0 25px #06b6d4; pointer-events: none;
             animation: flyToCart 0.75s cubic-bezier(0.25, 1, 0.5, 1) forwards;
         }
 
         .spinner-overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: radial-gradient(circle at center, #0b1324 0%, #05070b 100%);
             display: flex; flex-direction: column; justify-content: center; align-items: center;
             z-index: 99999; transition: opacity 0.45s ease;
@@ -176,23 +77,14 @@
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         @keyframes progressAnimation { 0% { width: 0%; } 100% { width: 100%; } }
         .hero-progress-bar { animation: progressAnimation 5s linear infinite; }
-        @keyframes floatCart {
-            0%, 100% { transform: translateY(0) rotate(0deg); }
-            50% { transform: translateY(-8deg) rotate(-5deg); }
-        }
+        @keyframes floatCart { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-8deg) rotate(-5deg); } }
         .floating-sad-cart { animation: floatCart 3s ease-in-out infinite; }
 
         .games-grid-layout {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 12px;
-            width: 100%;
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%;
         }
         @media (min-width: 640px) {
-            .games-grid-layout {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-                gap: 16px;
-            }
+            .games-grid-layout { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
         }
     </style>
 </head>
@@ -351,6 +243,9 @@
             </div>
             
             <div id="admin-login-box" class="space-y-3">
+                <div class="bg-cyan-500/10 border border-cyan-500/30 p-3 rounded-xl text-xs text-cyan-300 mb-2">
+                    🔒 لوحة الإدارة محمية بالكامل. يرجى تسجيل الدخول بالبريد الإلكتروني وكلمة المرور الخاصة بك بصفتك المدير فقط للوصول إلى أدوات التحكم.
+                </div>
                 <input type="email" id="admin-email" placeholder="البريد الإلكتروني للمدير" class="w-full bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
                 <input type="password" id="admin-password" placeholder="كلمة المرور" class="w-full bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
                 <button onclick="loginAdmin()" class="cyan-gradient-btn w-full py-3 rounded-xl font-black text-sm">دخول الإدارة</button>
@@ -358,7 +253,7 @@
 
             <div id="admin-dashboard" class="hidden space-y-4 border-t border-slate-900 pt-4">
                 <div class="flex justify-between items-center">
-                    <span class="text-emerald-400 text-xs font-bold">🟢 متصل بصلاحيات المشرف</span>
+                    <span class="text-emerald-400 text-xs font-bold">🟢 متصل بصلاحيات المشرف (أنت المدير الوحيد)</span>
                     <button onclick="logoutAdmin()" class="text-red-400 text-xs hover:underline">تسجيل خروج</button>
                 </div>
 
@@ -487,7 +382,6 @@
 
     <!-- نافذة تفاصيل اللعبة -->
     <div id="details-modal" class="hidden fixed inset-0 z-50 bg-[#0b0f19] overflow-y-auto flex flex-col justify-between p-4 sm:p-6">
-        
         <div class="max-w-xl mx-auto w-full space-y-4 pt-4 pb-20">
             <div id="modal-video-container" class="w-full aspect-video bg-black rounded-2xl overflow-hidden border border-slate-900 hidden">
                 <iframe id="modal-yt-iframe" src="" class="w-full h-full border-none" allowfullscreen></iframe>
@@ -543,7 +437,6 @@
 
     <!-- نافذة تكبير الصورة -->
     <div id="lightbox-modal" class="hidden fixed inset-0 z-[60] bg-black/95 backdrop-blur-lg flex items-center justify-center p-2">
-        
         <button onclick="prevLightboxImage()" class="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-900/80 text-cyan-400 border border-cyan-500/40 flex items-center justify-center text-xl z-20 hover:bg-cyan-500 hover:text-slate-950 transition">
             <i class="fa-solid fa-chevron-right"></i>
         </button>
@@ -572,12 +465,11 @@
             </div>
             
             <div id="cart-items-list" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
-
             <div id="cart-actions-box" class="pt-2 space-y-2 border-t border-slate-800"></div>
         </div>
     </div>
 
-    <!-- سكربت فايربيس والمنطق البرمجي الدقيق -->
+    <!-- سكربت فايربيس والمنطق البرمجي الآمن -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getFirestore, collection, onSnapshot, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
@@ -1041,13 +933,9 @@
         window.handleSearchKeydown = function(event) {
             if (event.key === 'Enter') {
                 const searchInputElem = document.getElementById('search-input');
-                if (searchInputElem) {
-                    searchInputElem.blur();
-                }
+                if (searchInputElem) { searchInputElem.blur(); }
                 const gamesAnchor = document.getElementById('games-anchor');
-                if (gamesAnchor) {
-                    gamesAnchor.scrollIntoView({ behavior: 'smooth' });
-                }
+                if (gamesAnchor) { gamesAnchor.scrollIntoView({ behavior: 'smooth' }); }
             }
         };
 
@@ -1253,7 +1141,6 @@
             };
 
             history.pushState({ modal: 'game' }, '', '#game');
-
             document.getElementById('details-modal').classList.remove('hidden');
             document.body.classList.add('modal-active');
         };
@@ -1333,7 +1220,6 @@
 
             let filtered = allGames.filter(g => {
                 const titleLower = g.title.toLowerCase();
-                const cats = g.categories || [g.category].filter(Boolean);
                 
                 let matchSearch = true;
                 if (rawSearch.length > 0) {
@@ -1354,7 +1240,6 @@
                 }
 
                 let matchCat = isGameMatchingCategory(g, selectedCategory);
-
                 return matchSearch && matchPlat && matchCat;
             });
 
@@ -1473,9 +1358,7 @@
                     <div class="${cardBorderClass} rounded-2xl overflow-hidden flex flex-col justify-between shadow-lg group relative transition-all duration-300 w-full">
                         <div class="relative bg-black/40 flex items-center justify-center min-h-[220px] sm:min-h-[260px] w-full">
                             <img onclick="openDetailsModal('${game.id}')" src="${coverImg}" alt="${game.title}" class="w-full h-auto max-h-[320px] object-contain cursor-pointer group-hover:scale-102 transition duration-300">
-                            
                             ${cartActionBtnHtml}
-
                             ${adminViewsBadgeHtml}
                         </div>
 
@@ -1512,11 +1395,9 @@
 
             if (totalPages > 1) {
                 let pagesHtml = '';
-                
                 if (currentPage > 1) {
                     pagesHtml += `<button onclick="changePage(${currentPage - 1})" class="w-10 h-10 rounded-2xl bg-[#0b0f19] border border-cyan-500/30 text-cyan-400 hover:border-cyan-400 text-xs flex items-center justify-center transition shadow-lg"><i class="fa-solid fa-chevron-right"></i></button>`;
                 }
-
                 for (let i = 1; i <= totalPages; i++) {
                     if (i <= 3 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
                         const isActive = i === currentPage;
@@ -1528,11 +1409,9 @@
                         pagesHtml += `<span class="text-cyan-400 font-bold text-sm px-1.5 flex items-center">...</span>`;
                     }
                 }
-
                 if (currentPage < totalPages) {
                     pagesHtml += `<button onclick="changePage(${currentPage + 1})" class="w-10 h-10 rounded-2xl bg-[#0b0f19] border border-cyan-500/30 text-cyan-400 hover:border-cyan-400 text-xs flex items-center justify-center transition shadow-lg"><i class="fa-solid fa-chevron-left"></i></button>`;
                 }
-
                 paginationContainer.innerHTML = pagesHtml;
             } else {
                 paginationContainer.innerHTML = '';
@@ -1584,13 +1463,11 @@
                 snapshot.forEach((docSnap) => {
                     newGamesList.push({ id: docSnap.id, ...docSnap.data() });
                 });
-
                 allGames = newGamesList;
                 renderCategoriesBar();
                 renderHero();
                 resetHeroTimer();
                 filterAndRender();
-
                 completeSecurityCheck();
             }, (error) => {
                 console.error("خطأ في المزامنة:", error);
@@ -1599,6 +1476,7 @@
         }
 
         window.uploadAndSaveLogo = function() {
+            if (!isAdminLoggedIn) { showToast("⚠️ غير مسموح لك بذلك!"); return; }
             const fileInput = document.getElementById('logo-file-input');
             if (!fileInput.files || fileInput.files.length === 0) {
                 showToast("يرجى اختيار صورة أولاً!");
@@ -1620,6 +1498,7 @@
         };
 
         window.addNewGame = async function() {
+            if (!isAdminLoggedIn) { showToast("⚠️ غير مسموح لك بإضافة ألعاب!"); return; }
             const saveBtn = document.getElementById('save-game-btn');
             const editingId = document.getElementById('editing-game-id').value;
             const title = document.getElementById('game-title').value.trim();
@@ -1718,6 +1597,7 @@
         };
 
         window.editGame = function(gameId) {
+            if (!isAdminLoggedIn) return;
             const game = allGames.find(g => g.id === gameId);
             if (!game) return;
 
@@ -1771,6 +1651,7 @@
         };
 
         window.deleteGame = async function(gameId) {
+            if (!isAdminLoggedIn) { showToast("⚠️ غير مسموح لك بالحذف!"); return; }
             if (confirm("هل أنت متأكد من حذف هذه اللعبة نهائياً؟")) {
                 try {
                     await deleteDoc(doc(db, "games", gameId));
@@ -1782,13 +1663,17 @@
         };
 
         window.loginAdmin = async function() {
-            const email = document.getElementById('admin-email').value;
-            const password = document.getElementById('admin-password').value;
+            const email = document.getElementById('admin-email').value.trim();
+            const password = document.getElementById('admin-password').value.trim();
+            if (!email || !password) {
+                showToast("⚠️ يرجى إدخال البريد الإلكتروني وكلمة المرور!");
+                return;
+            }
             try {
                 await signInWithEmailAndPassword(auth, email, password);
                 showToast("تم تسجيل الدخول بنجاح يا أسطورة! 👑");
             } catch (error) {
-                showToast("فشل تسجيل الدخول: تأكد من البيانات.");
+                showToast("فشل تسجيل الدخول: تأكد من صحة البريد أو كلمة المرور.");
             }
         };
 
@@ -1806,8 +1691,12 @@
                 panel.classList.toggle('hidden');
                 if (!panel.classList.contains('hidden')) {
                     panel.scrollIntoView({ behavior: 'smooth' });
-                    if (!isAdminLoggedIn && loginBox) {
-                        loginBox.classList.add('hidden');
+                    // التحقق الأمني: إذا لم يكن مسجلاً الدخول كمدير، إظهار خانة تسجيل الدخول حصراً وإخفاء اللوحة
+                    if (!isAdminLoggedIn) {
+                        if (loginBox) loginBox.classList.remove('hidden');
+                        if (dashboard) dashboard.classList.add('hidden');
+                    } else {
+                        if (loginBox) loginBox.classList.add('hidden');
                         if (dashboard) dashboard.classList.remove('hidden');
                     }
                 }
@@ -1826,8 +1715,7 @@
             } else {
                 isAdminLoggedIn = false;
                 if (panel && !panel.classList.contains('hidden')) {
-                    if (loginBox) loginBox.platform = '';
-                    loginBox.classList.remove('hidden');
+                    if (loginBox) loginBox.classList.remove('hidden');
                 }
                 if (dashboard) dashboard.classList.add('hidden');
                 resetAdminForm();
@@ -1836,13 +1724,21 @@
         });
 
         let clickCount = 0;
+        let clickTimer = null;
         const secretTrigger = document.getElementById('secret-admin-trigger');
         if (secretTrigger) {
             secretTrigger.addEventListener('click', () => {
                 clickCount++;
+                if (clickTimer) clearTimeout(clickTimer);
+                
+                clickTimer = setTimeout(() => {
+                    clickCount = 0;
+                }, 600);
+
                 if (clickCount >= 3) {
                     toggleAdminPanel();
                     clickCount = 0;
+                    if (clickTimer) clearTimeout(clickTimer);
                 }
             });
         }
