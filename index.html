@@ -1150,13 +1150,12 @@
             const menu = document.getElementById('categories-dropdown-menu');
             const arrow = document.getElementById('dropdown-arrow-icon');
             if (menu.classList.contains('hidden')) {
+                // Opening the visual dropdown is not a navigation step.
                 menu.classList.remove('hidden');
-                arrow.classList.add('rotate-180');
-                history.pushState({ dropdownOpen: true }, '', '#categories');
+                if (arrow) arrow.classList.add('rotate-180');
             } else {
                 menu.classList.add('hidden');
-                arrow.classList.remove('rotate-180');
-                history.replaceState({ page: currentPage }, '', window.location.pathname + window.location.search);
+                if (arrow) arrow.classList.remove('rotate-180');
             }
         };
 
@@ -1166,25 +1165,24 @@
             if (menu && !menu.classList.contains('hidden')) {
                 menu.classList.add('hidden');
                 if (arrow) arrow.classList.remove('rotate-180');
-                if (history.state && history.state.dropdownOpen) {
-                    history.replaceState({ page: currentPage }, '', window.location.pathname + window.location.search);
-                }
             }
         });
 
         window.setCategory = function(cat) {
-            selectedCategory = cat;
-            currentPage = 1;
+            if (cat !== selectedCategory) {
+                selectedCategory = cat;
+                currentPage = 1;
+                // Save the selected category as a real browsing state so Back returns
+                // to the previous listing instead of leaving the site.
+                history.pushState({ view: 'listing', category: selectedCategory, page: currentPage }, '', cat === 'الكل' ? window.location.pathname + window.location.search : '#category');
+            }
             renderCategoriesBar();
             filterAndRender();
-            
+
             const menu = document.getElementById('categories-dropdown-menu');
             const arrow = document.getElementById('dropdown-arrow-icon');
             if (menu) menu.classList.add('hidden');
             if (arrow) arrow.classList.remove('rotate-180');
-            if (history.state && history.state.dropdownOpen) {
-                history.replaceState({ page: currentPage }, '', window.location.pathname + window.location.search);
-            }
         };
 
         window.handleSortChange = function() {
@@ -1224,7 +1222,7 @@
             if (page === currentPage) return;
             currentPage = page;
             if (pushToHistory) {
-                history.pushState({ page: page }, '', page > 1 ? `#page-${page}` : window.location.pathname + window.location.search);
+                history.pushState({ view: 'listing', category: selectedCategory, page: page }, '', page > 1 ? `#page-${page}` : (selectedCategory !== 'الكل' ? '#category' : window.location.pathname + window.location.search));
             }
             filterAndRender();
             const gamesAnchor = document.getElementById('games-anchor');
@@ -1395,20 +1393,13 @@
                 metaGrid.classList.remove('grid');
             }
 
-            // Put the store's modal state on top of browser history before loading the video iframe.
-            history.pushState({ modal: 'game', page: currentPage }, '', '#game');
+            // Exactly one history entry for game details. Do not add an iframe-load
+            // guard: it creates an extra Back press on Android when YouTube loads.
+            history.pushState({ modal: 'game', view: 'listing', category: selectedCategory, page: currentPage }, '', '#game');
 
             const videoContainer = document.getElementById('modal-video-container');
             const ytIframe = document.getElementById('modal-yt-iframe');
-            let iframeBackGuardAdded = false;
-            ytIframe.onload = () => {
-                // YouTube may add an inner-frame history step after its player finishes loading.
-                // Add a final store history state so one Android Back press closes the game details.
-                if (!iframeBackGuardAdded && !document.getElementById('details-modal').classList.contains('hidden')) {
-                    iframeBackGuardAdded = true;
-                    history.pushState({ modal: 'game', page: currentPage, iframeGuard: true }, '', '#game');
-                }
-            };
+            ytIframe.onload = null;
             if (game.youtube) {
                 let embedUrl = game.youtube;
                 if (game.youtube.includes('watch?v=')) { embedUrl = game.youtube.replace('watch?v=', 'embed/'); }
@@ -1449,7 +1440,7 @@
         window.openLightbox = function(index) {
             currentLightboxIndex = index;
             updateLightboxImage();
-            history.pushState({ modal: 'image', page: currentPage }, '', '#image');
+            history.pushState({ modal: 'image', view: 'listing', category: selectedCategory, page: currentPage }, '', '#image');
             document.getElementById('lightbox-modal').classList.remove('hidden');
         };
 
@@ -1486,10 +1477,17 @@
                 return;
             }
 
-            // الرجوع إلى الصفحة السابقة في قائمة الألعاب إذا كانت محفوظة في الحالة
-            if (event.state && typeof event.state.page === 'number') {
-                if (currentPage !== event.state.page) {
-                    currentPage = event.state.page;
+            // Restore the exact listing state (category + page) that was active
+            // before the modal/category/page transition.
+            if (event.state && (typeof event.state.page === 'number' || typeof event.state.category === 'string')) {
+                const restoredCategory = typeof event.state.category === 'string' ? event.state.category : 'الكل';
+                const restoredPage = typeof event.state.page === 'number' ? event.state.page : 1;
+                const categoryChanged = selectedCategory !== restoredCategory;
+                const pageChanged = currentPage !== restoredPage;
+                selectedCategory = restoredCategory;
+                currentPage = restoredPage;
+                if (categoryChanged) renderCategoriesBar();
+                if (categoryChanged || pageChanged) {
                     filterAndRender();
                     const gamesAnchor = document.getElementById('games-anchor');
                     if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
@@ -1497,16 +1495,13 @@
                 return;
             }
 
+            // Fallback for older history entries created before this update.
             if (currentPage > 1) {
                 currentPage = 1;
                 filterAndRender();
                 const gamesAnchor = document.getElementById('games-anchor');
                 if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
                 return;
-            }
-
-            if (selectedCategory !== "الكل") {
-                setCategory("الكل");
             }
         });
 
@@ -1739,10 +1734,12 @@
         };
 
         async function initStore() {
+            // A stable base listing state ensures Back from the first selected
+            // category/page remains inside the store instead of exiting the site.
             if (window.location.hash) {
-                history.replaceState({ page: 1 }, '', window.location.pathname + window.location.search);
+                history.replaceState({ view: 'listing', category: 'الكل', page: 1 }, '', window.location.pathname + window.location.search);
             } else {
-                history.replaceState({ page: 1 }, '', window.location.href);
+                history.replaceState({ view: 'listing', category: 'الكل', page: 1 }, '', window.location.href);
             }
 
             // Paint the previous visit's logo and games first; never wait for Firebase to show the shop.
