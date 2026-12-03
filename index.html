@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>متجر المدينة | ذي قار - قضاء النصر</title>
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+    <link rel="dns-prefetch" href="//cdn.tailwindcss.com">
+    <link rel="preload" as="script" href="https://cdn.tailwindcss.com" fetchpriority="high">
     <script src="https://cdn.tailwindcss.com" defer></script>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,6 +15,34 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <style>
         * { box-sizing: border-box; }
+
+        /* First-paint essentials: the shop must remain usable while optional CDN styles load. */
+        html { background: #05070b; }
+        .hidden { display: none !important; }
+        body > header h1 { margin: 0; font-size: 16px; line-height: 1.25; font-weight: 900; }
+        body > header p { margin: 3px 0 0; font-size: 10px; line-height: 1.4; }
+        #cart-btn-target { display: inline-flex; align-items: center; gap: 8px; color: #fff; border-radius: 12px; padding: 8px 14px; }
+        main { width: 100%; max-width: 896px; margin: 0 auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 24px; }
+        .search-led-container { width: 100%; min-height: 54px; }
+        .search-led-inner { min-height: 50px; display: flex; align-items: center; }
+        #games-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; }
+        #games-grid > div { min-width: 0; overflow: hidden; border-radius: 16px; background: #0b0f19; border: 1px solid #1e293b; }
+        #games-grid img { max-width: 100%; }
+        .first-paint-card { min-width: 0; overflow: hidden; border-radius: 16px; background: #0b0f19; border: 1px solid #1e293b; display: flex; flex-direction: column; color: #fff; }
+        .first-paint-card .fp-image-wrap { min-height: 220px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); }
+        .first-paint-card .fp-image { width: 100%; max-height: 320px; object-fit: contain; }
+        .first-paint-card .fp-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+        .first-paint-card .fp-title { margin: 0; color: #fff; font-size: 13px; line-height: 1.5; font-weight: 800; }
+        .first-paint-card .fp-meta { color: #94a3b8; font-size: 10px; }
+        #hero-section:not(.hidden) { position: relative; display: block; overflow: hidden; border-radius: 24px; border: 1px solid #1e293b; background: #0b0f19; }
+        #hero-section .fp-hero-art { position: relative; height: 320px; width: 100%; }
+        #hero-section .fp-hero-image { width: 100%; height: 100%; object-fit: cover; }
+        #hero-section .fp-hero-overlay { position: absolute; inset: 0; background: linear-gradient(to top, #070a12, rgba(7,10,18,.6), transparent); display:flex; flex-direction:column; justify-content:flex-end; align-items:center; text-align:center; padding:20px; }
+        #hero-section .fp-hero-thumbs { display:flex; gap:8px; justify-content:center; padding:6px; max-width:100%; overflow:auto; }
+        #hero-section .fp-hero-thumbs img { width:44px; height:44px; border-radius:10px; object-fit:cover; }
+        #admin-panel.hidden, #admin-dashboard.hidden, #admin-login-box.hidden { display: none !important; }
+        #hero-section.hidden, #details-modal.hidden, #lightbox-modal.hidden, #cart-modal.hidden { display: none !important; }
+        @media (min-width: 640px) { #games-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
         body { font-family: 'Cairo', sans-serif; background-color: #05070b; color: #ffffff; overflow-x: hidden; margin: 0; padding: 0; }
         body.modal-active { overflow: hidden; position: fixed; width: 100%; height: 100%; }
 
@@ -163,6 +194,7 @@
                 const image = document.getElementById('store-logo-img');
                 const fallback = document.getElementById('store-logo-fallback');
                 if (!image || !fallback) return;
+                image.decoding = 'sync'; image.fetchPriority = 'high'; image.loading = 'eager';
                 image.onload = () => { image.style.display = 'block'; fallback.style.display = 'none'; };
                 image.onerror = () => { image.style.display = 'none'; fallback.style.display = 'flex'; };
                 image.src = cachedLogo;
@@ -368,6 +400,78 @@
             </div>
         </div>
     </main>
+
+    <script>
+        // Paint the last successful storefront instantly; Firebase will refresh it afterwards.
+        (function () {
+            try {
+                const saved = localStorage.getItem('madina_storefront_preview_v1');
+                if (saved) {
+                    const preview = JSON.parse(saved);
+                    const setHtml = (id, html) => {
+                        const el = document.getElementById(id);
+                        if (el && typeof html === 'string') el.innerHTML = html;
+                    };
+                    const setText = (id, value) => {
+                        const el = document.getElementById(id);
+                        if (el && typeof value === 'string') el.textContent = value;
+                    };
+                    const grid = document.getElementById('games-grid');
+                    if (grid && typeof preview.gridHtml === 'string' && preview.gridHtml) {
+                        if (typeof preview.gridClass === 'string') grid.className = preview.gridClass;
+                        grid.innerHTML = preview.gridHtml;
+                    }
+                    const hero = document.getElementById('hero-section');
+                    if (hero && typeof preview.heroHtml === 'string') {
+                        if (typeof preview.heroClass === 'string') hero.className = preview.heroClass;
+                        hero.innerHTML = preview.heroHtml;
+                    }
+                    setHtml('pagination-container', preview.paginationHtml || '');
+                    setHtml('categories-dropdown-list', preview.categoriesHtml || '');
+                    setText('all-count-badge', preview.allCount || '');
+                    setText('selected-category-label', preview.categoryLabel || '📂 اختر صنف لعبتك المفضلة...');
+                }
+                // Upgrade path: older versions cached the game records but not their rendered HTML.
+                const grid = document.getElementById('games-grid');
+                if (grid && !grid.children.length) {
+                    const cachedGames = JSON.parse(localStorage.getItem('madina_games_cache_v1') || '[]');
+                    if (Array.isArray(cachedGames) && cachedGames.length) {
+                        const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+                        const games = cachedGames.filter(game => game && typeof game.id === 'string' && typeof game.title === 'string')
+                            .sort((a,b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+                        const firstPage = games.slice(0, 8);
+                        window.__madinaInitialGames = firstPage;
+                        grid.className = 'games-grid-layout';
+                        grid.innerHTML = firstPage.map((game, index) => {
+                            const cover = game.coverImage || (Array.isArray(game.images) && game.images[0]) || game.image || '';
+                            const category = game.category || (Array.isArray(game.categories) && game.categories[0]) || '';
+                            return `<article class="first-paint-card" data-preview-index="${index}"><div class="fp-image-wrap">${cover ? `<img class="fp-image" src="${esc(cover)}" alt="${esc(game.title)}" loading="eager" fetchpriority="high">` : '<div style="color:#22d3ee;font-size:32px">🎮</div>'}</div><div class="fp-body"><h3 class="fp-title">${esc(game.title)}</h3><div class="fp-meta">${esc(category)}${game.size ? ` · ${esc(game.size)} GB` : ''}</div></div></article>`;
+                        }).join('');
+                        grid.addEventListener('click', event => {
+                            const card = event.target.closest('[data-preview-index]');
+                            if (!card) return;
+                            const game = window.__madinaInitialGames?.[Number(card.dataset.previewIndex)];
+                            if (game && typeof window.openDetailsModal === 'function') window.openDetailsModal(game.id);
+                        });
+                        const hero = document.getElementById('hero-section');
+                        if (hero && firstPage.length) {
+                            const featured = games.slice(0, 5);
+                            const top = featured[0];
+                            const topImage = top.coverImage || (Array.isArray(top.images) && top.images[0]) || top.image || '';
+                            hero.classList.remove('hidden');
+                            hero.innerHTML = `<div class="fp-hero-art">${topImage ? `<img id="hero-bg" class="fp-hero-image" src="${esc(topImage)}" alt="${esc(top.title)}" fetchpriority="high">` : '<div class="fp-hero-image"></div>'}<div class="fp-hero-overlay"><span style="color:#6ee7b7;font-size:12px;font-weight:800;margin-bottom:8px">أضيف حديثاً ✨</span><h2 id="hero-title" style="color:#fff;font-size:24px;font-weight:900;margin:0 0 10px">${esc(top.title)}</h2><div id="hero-thumbs" class="fp-hero-thumbs">${featured.map((game,index)=>{const img=game.coverImage || (Array.isArray(game.images)&&game.images[0]) || game.image || '';return img ? `<img src="${esc(img)}" alt="${esc(game.title)}" data-hero-index="${index}">` : '';}).join('')}</div></div><div style="position:absolute;bottom:0;left:0;width:100%;height:4px;background:#1e293b"><div id="hero-timer-bar" style="height:100%;width:30%;background:#22d3ee"></div></div></div>`;
+                        }
+                    }
+                }
+                const cart = JSON.parse(localStorage.getItem('madina_cart') || '[]');
+                const badge = document.getElementById('cart-badge');
+                if (badge && Array.isArray(cart)) badge.textContent = String(cart.length);
+            } catch (error) {
+                // A bad or outdated cache must never stop the live storefront.
+                console.warn('تعذر عرض النسخة المحلية الأولية للمتجر:', error);
+            }
+        })();
+    </script>
 
     <!-- الفوتر -->
     <footer class="bg-[#05070b] border-t border-slate-900 mt-10 pt-8 pb-6 px-4 w-full">
@@ -694,6 +798,35 @@
                 if (serialized.length <= 1500000) localStorage.setItem(GAMES_CACHE_KEY, serialized);
             } catch (error) {
                 console.warn('تعذر حفظ نسخة الألعاب المحلية:', error);
+            }
+        }
+
+
+        function saveStorefrontPreview() {
+            try {
+                const search = document.getElementById('search-input');
+                if (isAdminLoggedIn || selectedPlatform !== 'الكل' || selectedCategory !== 'الكل' ||
+                    currentSort !== 'newest' || currentPage !== 1 || (search && search.value.trim())) return;
+                const grid = document.getElementById('games-grid');
+                if (!grid || !grid.children.length || !allGames.length) return;
+                const hero = document.getElementById('hero-section');
+                const allCount = document.getElementById('all-count-badge');
+                const categoryLabel = document.getElementById('selected-category-label');
+                const categories = document.getElementById('categories-dropdown-list');
+                const preview = {
+                    gridHtml: grid.innerHTML,
+                    gridClass: grid.className,
+                    paginationHtml: document.getElementById('pagination-container')?.innerHTML || '',
+                    heroHtml: hero?.innerHTML || '',
+                    heroClass: hero?.className || 'hidden',
+                    categoriesHtml: categories?.innerHTML || '',
+                    allCount: allCount?.textContent || '',
+                    categoryLabel: categoryLabel?.textContent || '📂 اختر صنف لعبتك المفضلة...'
+                };
+                const serialized = JSON.stringify(preview);
+                if (serialized.length <= 450000) localStorage.setItem('madina_storefront_preview_v1', serialized);
+            } catch (error) {
+                // Cache is optional; never let storage issues affect browsing.
             }
         }
 
@@ -1433,6 +1566,7 @@
                     `;
                 }
                 paginationContainer.innerHTML = '';
+                saveStorefrontPreview();
                 return;
             }
 
@@ -1538,6 +1672,7 @@
             } else {
                 paginationContainer.innerHTML = '';
             }
+            saveStorefrontPreview();
         };
 
         async function initStore() {
