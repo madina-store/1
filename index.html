@@ -5,9 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>متجر المدينة | ذي قار - قضاء النصر</title>
     <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
-    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-    <link rel="preconnect" href="https://firebaseinstallations.googleapis.com" crossorigin>
     <link rel="dns-prefetch" href="//cdn.tailwindcss.com">
     <link rel="preload" as="script" href="https://cdn.tailwindcss.com" fetchpriority="high">
     <script src="https://cdn.tailwindcss.com" defer></script>
@@ -635,7 +632,7 @@
     <!-- سكربت فايربيس والمنطق البرمجي الآمن -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, onSnapshot, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, collection, onSnapshot, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const firebaseConfig = {
@@ -649,17 +646,7 @@
         };
 
         const app = initializeApp(firebaseConfig);
-        let db;
-        try {
-            // IndexedDB lets repeat visits render the last synced catalog immediately,
-            // while the server snapshot below still controls the official ready state.
-            db = initializeFirestore(app, {
-                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
-            });
-        } catch (cacheError) {
-            console.warn("التخزين المحلي المتقدم غير متاح؛ سيتم استخدام ذاكرة فايربيس العادية:", cacheError);
-            db = getFirestore(app);
-        }
+        const db = getFirestore(app);
         const auth = getAuth(app);
 
         const ALL_CATEGORIES = [
@@ -724,82 +711,6 @@
         let isStoreLogoReady = true;
         const STORE_LOGO_CACHE_KEY = 'madina_store_logo_v1';
         const GAMES_CACHE_KEY = 'madina_games_cache_v1';
-
-        // Keep a complete snapshot of the storefront view in browser history.
-        // This makes Back return through page/category/filter states instead of leaving the site.
-        function getStoreNavigationState(overrides = {}) {
-            const searchInput = document.getElementById('search-input');
-            return {
-                madinaStoreNav: true,
-                view: 'listing',
-                page: currentPage,
-                category: selectedCategory,
-                platform: selectedPlatform,
-                sort: currentSort,
-                search: searchInput ? searchInput.value : '',
-                scrollY: window.scrollY || 0,
-                ...overrides
-            };
-        }
-
-        function pushStoreNavigationState(overrides = {}, previousOverrides = {}) {
-            try {
-                const cleanUrl = window.location.pathname + window.location.search;
-                const activeState = history.state;
-                // Preserve a non-listing entry (such as game details) when opening its image viewer.
-                const previousState = activeState && activeState.madinaStoreNav
-                    ? { ...activeState, scrollY: window.scrollY || activeState.scrollY || 0, ...previousOverrides }
-                    : getStoreNavigationState(previousOverrides);
-                history.replaceState(previousState, '', window.location.href);
-                const nextState = getStoreNavigationState({ ...overrides, madinaStoreNav: true });
-                history.pushState(nextState, '', cleanUrl);
-            } catch (error) {
-                console.warn('تعذر حفظ خطوة التصفح مؤقتاً:', error);
-            }
-        }
-
-        function replaceStoreNavigationState(overrides = {}) {
-            try {
-                history.replaceState(getStoreNavigationState(overrides), '', window.location.pathname + window.location.search);
-            } catch (error) {
-                console.warn('تعذر تحديث حالة التصفح:', error);
-            }
-        }
-
-        function restoreStoreNavigationState(state) {
-            if (!state || state.madinaStoreNav !== true) return false;
-
-            selectedCategory = typeof state.category === 'string' ? state.category : 'الكل';
-            selectedPlatform = typeof state.platform === 'string' ? state.platform : 'الكل';
-            currentSort = typeof state.sort === 'string' ? state.sort : 'newest';
-            currentPage = Number.isFinite(Number(state.page)) ? Math.max(1, Number(state.page)) : 1;
-            isSearchingActive = Boolean(state.search);
-
-            const searchInput = document.getElementById('search-input');
-            if (searchInput) searchInput.value = state.search || '';
-            const sortSelect = document.getElementById('sort-select');
-            if (sortSelect) sortSelect.value = currentSort;
-
-            ['الكل', 'PS5', 'PS4', 'الريترو للـ PS4'].forEach(platform => {
-                const button = document.getElementById(`plat-${platform}`);
-                if (!button) return;
-                button.className = platform === selectedPlatform
-                    ? 'plat-btn cyan-gradient-btn py-2.5 px-4 rounded-xl font-black text-sm transition whitespace-nowrap'
-                    : 'plat-btn bg-[#0b0f19] border border-slate-800 text-slate-300 py-2.5 px-4 rounded-xl font-bold text-sm transition whitespace-nowrap';
-            });
-
-            const menu = document.getElementById('categories-dropdown-menu');
-            const arrow = document.getElementById('dropdown-arrow-icon');
-            if (menu) menu.classList.add('hidden');
-            if (arrow) arrow.classList.remove('rotate-180');
-
-            renderCategoriesBar();
-            togglePlaceholderVisibility();
-            filterAndRender();
-            const targetScroll = Number.isFinite(Number(state.scrollY)) ? Math.max(0, Number(state.scrollY)) : 0;
-            window.scrollTo({ top: targetScroll, behavior: 'auto' });
-            return true;
-        }
 
         // A brief network change should not cover the shop or force the visitor to refresh.
         window.addEventListener('online', () => {
@@ -1219,7 +1130,6 @@
         };
 
         window.setPlatform = function(plat) {
-            if (plat !== selectedPlatform) pushStoreNavigationState({ view: 'listing', platform: plat, page: 1, scrollY: 0 });
             selectedPlatform = plat;
             currentPage = 1;
             ['الكل', 'PS5', 'PS4', 'الريترو للـ PS4'].forEach(p => {
@@ -1242,9 +1152,11 @@
             if (menu.classList.contains('hidden')) {
                 menu.classList.remove('hidden');
                 arrow.classList.add('rotate-180');
+                history.pushState({ dropdownOpen: true }, '', '#categories');
             } else {
                 menu.classList.add('hidden');
                 arrow.classList.remove('rotate-180');
+                history.replaceState({ page: currentPage }, '', window.location.pathname + window.location.search);
             }
         };
 
@@ -1254,11 +1166,13 @@
             if (menu && !menu.classList.contains('hidden')) {
                 menu.classList.add('hidden');
                 if (arrow) arrow.classList.remove('rotate-180');
+                if (history.state && history.state.dropdownOpen) {
+                    history.replaceState({ page: currentPage }, '', window.location.pathname + window.location.search);
+                }
             }
         });
 
         window.setCategory = function(cat) {
-            if (cat !== selectedCategory) pushStoreNavigationState({ view: 'listing', category: cat, page: 1, scrollY: 0 });
             selectedCategory = cat;
             currentPage = 1;
             renderCategoriesBar();
@@ -1268,12 +1182,13 @@
             const arrow = document.getElementById('dropdown-arrow-icon');
             if (menu) menu.classList.add('hidden');
             if (arrow) arrow.classList.remove('rotate-180');
+            if (history.state && history.state.dropdownOpen) {
+                history.replaceState({ page: currentPage }, '', window.location.pathname + window.location.search);
+            }
         };
 
         window.handleSortChange = function() {
-            const nextSort = document.getElementById('sort-select').value;
-            if (nextSort !== currentSort) pushStoreNavigationState({ view: 'listing', sort: nextSort, page: 1, scrollY: 0 });
-            currentSort = nextSort;
+            currentSort = document.getElementById('sort-select').value;
             currentPage = 1;
             filterAndRender();
         };
@@ -1283,16 +1198,16 @@
             const query = searchInputElem ? searchInputElem.value.trim() : '';
 
             if (query.length > 0 && !isSearchingActive) {
-                pushStoreNavigationState({ view: 'listing', search: query, page: 1, scrollY: 0 }, { search: '' });
                 isSearchingActive = true;
+                history.pushState({ search: true }, '', '#search');
             } else if (query.length === 0 && isSearchingActive) {
                 isSearchingActive = false;
+                history.replaceState({ page: currentPage }, '', window.location.pathname + window.location.search);
             }
 
             currentPage = 1;
             togglePlaceholderVisibility();
             filterAndRender();
-            replaceStoreNavigationState({ view: 'listing', search: query, page: currentPage });
         };
 
         window.handleSearchKeydown = function(event) {
@@ -1307,8 +1222,10 @@
         // تحديث التنقل بين الصفحات مع دعم زر الرجوع في الهاتف
         window.changePage = function(page, pushToHistory = true) {
             if (page === currentPage) return;
-            if (pushToHistory) pushStoreNavigationState({ view: 'listing', page, scrollY: 0 });
             currentPage = page;
+            if (pushToHistory) {
+                history.pushState({ page: page }, '', page > 1 ? `#page-${page}` : window.location.pathname + window.location.search);
+            }
             filterAndRender();
             const gamesAnchor = document.getElementById('games-anchor');
             if (gamesAnchor) {
@@ -1478,13 +1395,20 @@
                 metaGrid.classList.remove('grid');
             }
 
-            // Only one modal entry is added. An extra iframe guard would leave a stale
-            // modal step in history and make the next Back press appear to do nothing.
-            pushStoreNavigationState({ view: 'game', gameId, scrollY: 0 });
+            // Put the store's modal state on top of browser history before loading the video iframe.
+            history.pushState({ modal: 'game', page: currentPage }, '', '#game');
 
             const videoContainer = document.getElementById('modal-video-container');
             const ytIframe = document.getElementById('modal-yt-iframe');
-            ytIframe.onload = null;
+            let iframeBackGuardAdded = false;
+            ytIframe.onload = () => {
+                // YouTube may add an inner-frame history step after its player finishes loading.
+                // Add a final store history state so one Android Back press closes the game details.
+                if (!iframeBackGuardAdded && !document.getElementById('details-modal').classList.contains('hidden')) {
+                    iframeBackGuardAdded = true;
+                    history.pushState({ modal: 'game', page: currentPage, iframeGuard: true }, '', '#game');
+                }
+            };
             if (game.youtube) {
                 let embedUrl = game.youtube;
                 if (game.youtube.includes('watch?v=')) { embedUrl = game.youtube.replace('watch?v=', 'embed/'); }
@@ -1525,7 +1449,7 @@
         window.openLightbox = function(index) {
             currentLightboxIndex = index;
             updateLightboxImage();
-            pushStoreNavigationState({ view: 'image', imageIndex: index, scrollY: 0 });
+            history.pushState({ modal: 'image', page: currentPage }, '', '#image');
             document.getElementById('lightbox-modal').classList.remove('hidden');
         };
 
@@ -1533,37 +1457,57 @@
             const lightboxModal = document.getElementById('lightbox-modal');
             const detailsModal = document.getElementById('details-modal');
             const categoriesMenu = document.getElementById('categories-dropdown-menu');
-            const arrow = document.getElementById('dropdown-arrow-icon');
-            const targetState = event.state;
+            const searchInput = document.getElementById('search-input');
 
-            // Back from a screenshot returns to the game's details, not to the listing.
             if (lightboxModal && !lightboxModal.classList.contains('hidden')) {
                 lightboxModal.classList.add('hidden');
-                if (targetState && targetState.madinaStoreNav && targetState.view === 'game') return;
+                return;
             }
 
-            // Back from game details closes YouTube and the modal in this same step.
-            if (detailsModal && !detailsModal.classList.contains('hidden') &&
-                (!targetState || targetState.view !== 'game')) {
-                const iframe = document.getElementById('modal-yt-iframe');
-                if (iframe) iframe.src = '';
+            if (detailsModal && !detailsModal.classList.contains('hidden')) {
+                document.getElementById('modal-yt-iframe').src = '';
                 detailsModal.classList.add('hidden');
                 document.body.classList.remove('modal-active');
+                return;
             }
 
             if (categoriesMenu && !categoriesMenu.classList.contains('hidden')) {
                 categoriesMenu.classList.add('hidden');
+                const arrow = document.getElementById('dropdown-arrow-icon');
                 if (arrow) arrow.classList.remove('rotate-180');
-            }
-
-            // Restore the exact previous page, category, platform, sort, search and scroll.
-            if (targetState && targetState.madinaStoreNav && targetState.view === 'listing') {
-                restoreStoreNavigationState(targetState);
                 return;
             }
 
-            // The active entry is still the game's details (e.g. Back from an image viewer).
-            if (targetState && targetState.madinaStoreNav && targetState.view === 'game') return;
+            if (isSearchingActive && searchInput && searchInput.value.trim() !== '') {
+                searchInput.value = '';
+                isSearchingActive = false;
+                togglePlaceholderVisibility();
+                filterAndRender();
+                return;
+            }
+
+            // الرجوع إلى الصفحة السابقة في قائمة الألعاب إذا كانت محفوظة في الحالة
+            if (event.state && typeof event.state.page === 'number') {
+                if (currentPage !== event.state.page) {
+                    currentPage = event.state.page;
+                    filterAndRender();
+                    const gamesAnchor = document.getElementById('games-anchor');
+                    if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
+                }
+                return;
+            }
+
+            if (currentPage > 1) {
+                currentPage = 1;
+                filterAndRender();
+                const gamesAnchor = document.getElementById('games-anchor');
+                if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
+                return;
+            }
+
+            if (selectedCategory !== "الكل") {
+                setCategory("الكل");
+            }
         });
 
         window.updateLightboxImage = function() {
@@ -1795,7 +1739,11 @@
         };
 
         async function initStore() {
-            history.replaceState(getStoreNavigationState({ view: 'listing', page: 1, category: 'الكل', platform: 'الكل', sort: 'newest', search: '' }), '', window.location.pathname + window.location.search);
+            if (window.location.hash) {
+                history.replaceState({ page: 1 }, '', window.location.pathname + window.location.search);
+            } else {
+                history.replaceState({ page: 1 }, '', window.location.href);
+            }
 
             // Paint the previous visit's logo and games first; never wait for Firebase to show the shop.
             restoreCachedLogo();
