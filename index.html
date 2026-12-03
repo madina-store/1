@@ -97,12 +97,15 @@
         }
 
         .spinner-overlay {
-            display: none !important;
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            position: fixed; inset: 0; width: 100vw; min-height: 100vh; min-height: 100dvh;
             background: radial-gradient(circle at center, #0b1324 0%, #05070b 100%);
-            display: flex; flex-direction: column; justify-content: center; align-items: center;
-            z-index: 99999; transition: opacity 0.45s ease;
+            flex-direction: column; justify-content: center; align-items: center;
+            z-index: 2147483647; opacity: 1; visibility: visible; pointer-events: all;
+            transition: opacity 0.45s ease, visibility 0.45s ease;
         }
+        body.security-checking { overflow: hidden !important; }
+        #loading-spinner.is-closing { opacity: 0; visibility: hidden; pointer-events: none; }
         .shield-ring {
             position: relative; width: 85px; height: 85px; border-radius: 50%;
             border: 3px solid rgba(6, 182, 212, 0.15); border-top: 3px solid #06b6d4; border-bottom: 3px solid #38bdf8;
@@ -133,7 +136,7 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between selection:bg-cyan-500 selection:text-black">
+<body class="security-checking min-h-screen flex flex-col justify-between selection:bg-cyan-500 selection:text-black">
 
     <!-- شاشة فحص الأمان وفحص الاتصال -->
     <div id="loading-spinner" class="spinner-overlay px-4 text-center">
@@ -143,11 +146,25 @@
                 <i class="fa-solid fa-shield-halved animate-pulse"></i>
             </div>
         </div>
-        <h2 id="security-title" class="text-base sm:text-lg font-black text-white tracking-wide">جاري إجراء فحص أمان الاتصال...</h2>
+        <h2 id="security-title" class="text-base sm:text-lg font-black text-white tracking-wide">فحص أمان الاتصال</h2>
         <p id="security-subtitle" class="text-xs text-cyan-400/80 mt-1.5 flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-lock text-[10px]"></i> اتصال أمان مشفر وفائق السرعة
+            <i class="fa-solid fa-lock text-[10px]"></i> جارٍ التحقق من أمان الاتصال وتجهيز المتجر...
         </p>
     </div>
+    <script>
+        // Fail-safe: if Firebase's module cannot load, never leave the visitor behind a permanent screen.
+        window.__madinaSecurityFallback = setTimeout(() => {
+            if (window.__madinaSecurityReady) return;
+            const title = document.getElementById('security-title');
+            const subtitle = document.getElementById('security-subtitle');
+            const overlay = document.getElementById('loading-spinner');
+            if (title) title.textContent = 'المتجر جاهز';
+            if (subtitle) subtitle.textContent = 'تعذر تأكيد الاتصال السحابي؛ سيتم فتح المتجر بالبيانات المتاحة';
+            setTimeout(() => {
+                if (overlay) { overlay.classList.add('is-closing'); setTimeout(() => { overlay.style.display = 'none'; document.body.classList.remove('security-checking'); }, 480); }
+            }, 900);
+        }, 18000);
+    </script>
 
     <!-- تنبيه انقطاع الإنترنت أو ضعفه -->
     <div id="offline-banner" class="hidden bg-rose-600 text-white text-xs font-bold text-center py-2.5 px-4 sticky top-0 z-50 flex items-center justify-center gap-3 shadow-lg">
@@ -682,6 +699,8 @@
         let isDataLoaded = false;
         let isSearchingActive = false;
         let hasReceivedGamesSnapshot = false;
+        let hasReceivedSettingsResponse = false;
+        let isStoreLogoReady = true;
         const STORE_LOGO_CACHE_KEY = 'madina_store_logo_v1';
         const GAMES_CACHE_KEY = 'madina_games_cache_v1';
 
@@ -742,18 +761,23 @@
                     image.style.display = 'block';
                     fallback.classList.add('hidden');
                     fallback.style.display = 'none';
+                    if (imageId === 'store-logo-img') {
+                        isStoreLogoReady = true;
+                        maybeCompleteSecurityCheck();
+                    }
                 };
                 image.onerror = () => {
                     image.classList.add('hidden');
                     image.style.display = 'none';
                     fallback.classList.remove('hidden');
                     fallback.style.display = 'flex';
+                    if (imageId === 'store-logo-img') {
+                        isStoreLogoReady = true;
+                        maybeCompleteSecurityCheck();
+                    }
                 };
+                if (imageId === 'store-logo-img') isStoreLogoReady = false;
                 image.src = logoUrl;
-                image.classList.remove('hidden');
-                image.style.display = 'block';
-                fallback.classList.add('hidden');
-                fallback.style.display = 'none';
                 if (image.complete && image.naturalWidth > 0) image.onload();
             });
 
@@ -830,12 +854,23 @@
             }
         }
 
+        function maybeCompleteSecurityCheck() {
+            if (hasReceivedGamesSnapshot && hasReceivedSettingsResponse && isStoreLogoReady) {
+                completeSecurityCheck();
+            }
+        }
+
         function completeSecurityCheck() {
             if (isDataLoaded) return;
             isDataLoaded = true;
+            window.__madinaSecurityReady = true;
+            if (window.__madinaSecurityFallback) clearTimeout(window.__madinaSecurityFallback);
 
             const spinner = document.getElementById('loading-spinner');
-            if (!spinner || spinner.style.display === 'none') return;
+            if (!spinner || spinner.style.display === 'none') {
+                document.body.classList.remove('security-checking');
+                return;
+            }
 
             const ring = document.getElementById('security-ring');
             const iconBox = document.getElementById('security-icon-box');
@@ -846,24 +881,25 @@
                 ring.classList.add('verified');
                 iconBox.className = "absolute inset-0 flex items-center justify-center text-emerald-400 text-3xl scale-110 transition-all duration-300";
                 iconBox.innerHTML = '<i class="fa-solid fa-shield-halved"></i>';
-                title.innerText = "أمان الاتصال ناجح ✓";
+                title.innerText = "اكتمل فحص الأمان ✓";
                 title.classList.replace('text-white', 'text-emerald-400');
-                subtitle.innerHTML = '<i class="fa-solid fa-lock text-emerald-400"></i> اتصال أمان مشفر ومتجر المدينة جاهز';
+                subtitle.innerHTML = '<i class="fa-solid fa-lock text-emerald-400"></i> الاتصال آمن والمتجر جاهز';
             }
 
             setTimeout(() => {
-                if (spinner) {
-                    spinner.style.opacity = '0';
-                    setTimeout(() => spinner.style.display = 'none', 450);
-                }
-            }, 300);
+                spinner.classList.add('is-closing');
+                setTimeout(() => {
+                    spinner.style.display = 'none';
+                    document.body.classList.remove('security-checking');
+                }, 460);
+            }, 350);
         }
 
         function showNetworkErrorState() {
-            const spinner = document.getElementById('loading-spinner');
-            if (spinner) spinner.style.display = 'none';
-            // Keep cached content visible. A temporary Firebase/network error is not a reason to blank the shop.
+            // Cached data remains available; network failure must not trap the visitor on the check screen.
             filterAndRender();
+            hasReceivedGamesSnapshot = true;
+            maybeCompleteSecurityCheck();
         }
 
         function playSuccessSound() {
@@ -1477,14 +1513,14 @@
             const paginationContainer = document.getElementById('pagination-container');
 
             let filtered = allGames.filter(g => {
-                const titleLower = g.title.toLowerCase();
-                
-                let matchSearch = true;
-                if (rawSearch.length > 0) {
-                    const startsWithQuery = titleLower.startsWith(rawSearch);
-                    const exactMatchQuery = titleLower.includes(rawSearch);
-                    matchSearch = startsWithQuery || exactMatchQuery;
-                }
+                const normalizeSearchText = (value) => String(value || '')
+                    .normalize('NFKC')
+                    .toLocaleLowerCase()
+                    .replace(/[\u0640\u064B-\u065F\u0670]/g, '')
+                    .trim();
+                const titleNormalized = normalizeSearchText(g.title);
+                const queryNormalized = normalizeSearchText(rawSearch);
+                const matchSearch = !queryNormalized || titleNormalized.startsWith(queryNormalized);
                 
                 let matchPlat = true;
                 if (selectedPlatform === "الكل") {
@@ -1697,16 +1733,27 @@
             loadStoreSettings();
         }
 
-        async function loadStoreSettings() {
+        function loadStoreSettings() {
             try {
-                const docSnap = await getDoc(doc(db, "settings", "general"));
-                if (docSnap.exists()) {
-                    const data = docSnap.data();
-                    if (data.logoUrl) applyStoreLogo(data.logoUrl, true);
-                }
+                onSnapshot(doc(db, "settings", "general"), { includeMetadataChanges: true }, (docSnap) => {
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        if (data.logoUrl) applyStoreLogo(data.logoUrl, true);
+                    }
+                    // Wait for Firebase's server snapshot, not only a device's local cache.
+                    if (!docSnap.metadata?.fromCache) {
+                        hasReceivedSettingsResponse = true;
+                        maybeCompleteSecurityCheck();
+                    }
+                }, (error) => {
+                    console.warn("تعذر تحديث إعدادات المتجر من السحابة:", error);
+                    hasReceivedSettingsResponse = true;
+                    maybeCompleteSecurityCheck();
+                });
             } catch (error) {
-                // A cached logo remains visible if Firebase is temporarily unreachable.
-                console.warn("تعذر تحديث شعار المتجر من السحابة:", error);
+                console.warn("تعذر بدء مزامنة إعدادات المتجر:", error);
+                hasReceivedSettingsResponse = true;
+                maybeCompleteSecurityCheck();
             }
         }
 
@@ -1718,7 +1765,8 @@
                     newGamesList.push({ id: docSnap.id, ...docSnap.data() });
                 });
 
-                hasReceivedGamesSnapshot = true;
+                // Do not treat a local-cache snapshot as a confirmed Firebase connection.
+                hasReceivedGamesSnapshot = !snapshot.metadata?.fromCache;
                 // Do not replace a useful local cache with a temporary empty cache-only snapshot.
                 const temporaryEmptyCache = snapshot.metadata?.fromCache && snapshot.empty && allGames.length > 0;
                 if (!temporaryEmptyCache) {
@@ -1727,7 +1775,7 @@
                 }
 
                 renderCurrentGames();
-                completeSecurityCheck();
+                maybeCompleteSecurityCheck();
             }, (error) => {
                 console.warn("تعذرت مزامنة الألعاب مؤقتاً؛ سيبقى المحتوى المحفوظ ظاهراً:", error);
                 showNetworkErrorState();
