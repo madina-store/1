@@ -158,10 +158,18 @@
             const title = document.getElementById('security-title');
             const subtitle = document.getElementById('security-subtitle');
             const overlay = document.getElementById('loading-spinner');
-            if (title) title.textContent = 'المتجر جاهز';
-            if (subtitle) subtitle.textContent = 'تعذر تأكيد الاتصال السحابي؛ سيتم فتح المتجر بالبيانات المتاحة';
+            if (title) title.textContent = 'تعذر تحميل الألعاب حالياً';
+            if (subtitle) subtitle.textContent = 'تحقق من اتصال الإنترنت ثم أعد المحاولة';
+            window.__madinaShowRetryState = true;
             setTimeout(() => {
-                if (overlay) { overlay.classList.add('is-closing'); setTimeout(() => { overlay.style.display = 'none'; document.body.classList.remove('security-checking'); }, 480); }
+                if (overlay) {
+                    overlay.classList.add('is-closing');
+                    setTimeout(() => {
+                        overlay.style.display = 'none';
+                        document.body.classList.remove('security-checking');
+                        if (typeof window.filterAndRender === 'function') window.filterAndRender();
+                    }, 480);
+                }
             }, 900);
         }, 18000);
     </script>
@@ -896,9 +904,8 @@
         }
 
         function showNetworkErrorState() {
-            // Cached data remains available; network failure must not trap the visitor on the check screen.
+            // Keep any cached games visible. A network error is not proof that the store has no games.
             filterAndRender();
-            hasReceivedGamesSnapshot = true;
             maybeCompleteSecurityCheck();
         }
 
@@ -1149,6 +1156,7 @@
             } else {
                 menu.classList.add('hidden');
                 arrow.classList.remove('rotate-180');
+                history.replaceState({ page: currentPage }, '', window.location.pathname + window.location.search);
             }
         };
 
@@ -1158,6 +1166,9 @@
             if (menu && !menu.classList.contains('hidden')) {
                 menu.classList.add('hidden');
                 if (arrow) arrow.classList.remove('rotate-180');
+                if (history.state && history.state.dropdownOpen) {
+                    history.replaceState({ page: currentPage }, '', window.location.pathname + window.location.search);
+                }
             }
         });
 
@@ -1171,6 +1182,9 @@
             const arrow = document.getElementById('dropdown-arrow-icon');
             if (menu) menu.classList.add('hidden');
             if (arrow) arrow.classList.remove('rotate-180');
+            if (history.state && history.state.dropdownOpen) {
+                history.replaceState({ page: currentPage }, '', window.location.pathname + window.location.search);
+            }
         };
 
         window.handleSortChange = function() {
@@ -1188,6 +1202,7 @@
                 history.pushState({ search: true }, '', '#search');
             } else if (query.length === 0 && isSearchingActive) {
                 isSearchingActive = false;
+                history.replaceState({ page: currentPage }, '', window.location.pathname + window.location.search);
             }
 
             currentPage = 1;
@@ -1380,8 +1395,20 @@
                 metaGrid.classList.remove('grid');
             }
 
+            // Put the store's modal state on top of browser history before loading the video iframe.
+            history.pushState({ modal: 'game', page: currentPage }, '', '#game');
+
             const videoContainer = document.getElementById('modal-video-container');
             const ytIframe = document.getElementById('modal-yt-iframe');
+            let iframeBackGuardAdded = false;
+            ytIframe.onload = () => {
+                // YouTube may add an inner-frame history step after its player finishes loading.
+                // Add a final store history state so one Android Back press closes the game details.
+                if (!iframeBackGuardAdded && !document.getElementById('details-modal').classList.contains('hidden')) {
+                    iframeBackGuardAdded = true;
+                    history.pushState({ modal: 'game', page: currentPage, iframeGuard: true }, '', '#game');
+                }
+            };
             if (game.youtube) {
                 let embedUrl = game.youtube;
                 if (game.youtube.includes('watch?v=')) { embedUrl = game.youtube.replace('watch?v=', 'embed/'); }
@@ -1415,7 +1442,6 @@
                 addToCart(game.id, e);
             };
 
-            history.pushState({ modal: 'game', page: currentPage }, '', '#game');
             document.getElementById('details-modal').classList.remove('hidden');
             document.body.classList.add('modal-active');
         };
@@ -1556,8 +1582,9 @@
                                 <i class="fa-solid fa-triangle-exclamation"></i>
                             </div>
                             <div class="space-y-1">
-                                <h3 class="text-cyan-300 font-black text-sm sm:text-base">${hasReceivedGamesSnapshot ? 'لا توجد ألعاب مضافة حالياً' : 'المتجر جاهز، يجري تحديث قائمة الألعاب...'}</h3>
-                                <p class="text-slate-400 text-xs leading-relaxed max-w-sm">${hasReceivedGamesSnapshot ? 'ستظهر الألعاب هنا عند إضافتها إلى المتجر.' : 'تقدر تتصفح المتجر، وسيتم إظهار الألعاب فور وصول أحدث البيانات.'}</p>
+                                <h3 class="text-cyan-300 font-black text-sm sm:text-base">${hasReceivedGamesSnapshot ? 'لا توجد ألعاب مضافة حالياً' : (window.__madinaShowRetryState ? 'تعذر تحميل الألعاب حالياً' : 'جارٍ تجهيز قائمة الألعاب...')}</h3>
+                                <p class="text-slate-400 text-xs leading-relaxed max-w-sm">${hasReceivedGamesSnapshot ? 'ستظهر الألعاب هنا عند إضافتها إلى المتجر.' : (window.__madinaShowRetryState ? 'قد يكون اتصال الإنترنت ضعيفاً. تحقق من الاتصال ثم حدّث الصفحة لإعادة المحاولة.' : 'انتظر قليلاً، ستظهر الألعاب فور اكتمال التحميل.')}</p>
+                                ${(!hasReceivedGamesSnapshot && window.__madinaShowRetryState) ? '<button onclick="reloadStoreData()" class="mt-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-5 py-2.5 rounded-xl text-xs font-black transition shadow-lg"> <i class="fa-solid fa-rotate-left ml-1"></i> تحديث الصفحة </button>' : ''}
                             </div>
                         </div>
                     `;
