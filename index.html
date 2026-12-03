@@ -1129,26 +1129,41 @@
             window.open(`https://wa.me/9647858858844?text=${encodeURIComponent(msg)}`, '_blank');
         };
 
-        window.setPlatform = function(plat) {
-            selectedPlatform = plat;
-            currentPage = 1;
+        function applyPlatformFilter(plat) {
+            selectedPlatform = plat || 'الكل';
             ['الكل', 'PS5', 'PS4', 'الريترو للـ PS4'].forEach(p => {
                 const btn = document.getElementById(`plat-${p}`);
                 if (btn) {
                     btn.className = "plat-btn bg-[#0b0f19] border border-slate-800 text-slate-300 py-2.5 px-4 rounded-xl font-bold text-sm transition whitespace-nowrap";
                 }
             });
-            const activeBtn = document.getElementById(`plat-${plat}`);
+            const activeBtn = document.getElementById(`plat-${selectedPlatform}`);
             if (activeBtn) {
                 activeBtn.className = "plat-btn cyan-gradient-btn py-2.5 px-4 rounded-xl font-black text-sm transition whitespace-nowrap";
             }
+        }
+
+        window.setPlatform = function(plat) {
+            if (!['الكل', 'PS5', 'PS4', 'الريترو للـ PS4'].includes(plat)) return;
+            if (selectedPlatform !== plat) {
+                currentPage = 1;
+                // A platform filter is a real browsing step. Keep the previous
+                // platform/home state underneath it so Android Back stays in-store.
+                history.pushState(
+                    { view: 'listing', platform: plat, category: selectedCategory, page: 1 },
+                    '',
+                    window.location.pathname + window.location.search
+                );
+            }
+            applyPlatformFilter(plat);
+            currentPage = 1;
             filterAndRender();
         };
 
         // Keep each browsing step (category picker, filtered games and page number)
         // in the browser history so Android Back follows the same path as the UI.
         function getListingHistoryState(page = currentPage, category = selectedCategory) {
-            return { view: 'listing', category: category, page: page };
+            return { view: 'listing', platform: selectedPlatform, category: category, page: page };
         }
 
         function getListingHistoryUrl(page = currentPage) {
@@ -1181,7 +1196,7 @@
                 const state = history.state;
                 if (!state || state.view !== 'categories') {
                     history.pushState(
-                        { view: 'categories', category: selectedCategory, page: currentPage },
+                        { view: 'categories', platform: selectedPlatform, category: selectedCategory, page: currentPage },
                         '',
                         '#categories'
                     );
@@ -1212,7 +1227,7 @@
             // Keep the category-picker step immediately behind the filtered list.
             if (wasCategoriesStep) {
                 history.replaceState(
-                    { view: 'categories', category: selectedCategory, page: 1 },
+                    { view: 'categories', platform: selectedPlatform, category: selectedCategory, page: 1 },
                     '',
                     '#categories'
                 );
@@ -1444,7 +1459,7 @@
                 if (gameHistoryEntryAdded || document.getElementById('details-modal').classList.contains('hidden')) return;
                 gameHistoryEntryAdded = true;
                 history.pushState(
-                    { view: 'game', modal: 'game', category: listingState.category, page: listingState.page },
+                    { view: 'game', modal: 'game', platform: listingState.platform, category: listingState.category, page: listingState.page },
                     '',
                     '#game'
                 );
@@ -1493,7 +1508,7 @@
             currentLightboxIndex = index;
             updateLightboxImage();
             history.pushState(
-                { view: 'lightbox', modal: 'image', category: selectedCategory, page: currentPage },
+                { view: 'lightbox', modal: 'image', platform: selectedPlatform, category: selectedCategory, page: currentPage },
                 '',
                 '#image'
             );
@@ -1523,6 +1538,10 @@
                 detailsModal.classList.add('hidden');
                 document.body.classList.remove('modal-active');
             }
+
+            // Restore the platform filter as part of the exact previous listing state.
+            if (typeof state.platform === 'string') applyPlatformFilter(state.platform);
+            else applyPlatformFilter('الكل');
 
             // Restore the category chooser as its own step between a filtered list and home.
             if (state.view === 'categories' || state.dropdownOpen) {
@@ -1781,7 +1800,7 @@
 
         async function initStore() {
             history.replaceState(
-                { view: 'listing', category: 'الكل', page: 1 },
+                { view: 'listing', platform: 'الكل', category: 'الكل', page: 1 },
                 '',
                 window.location.pathname + window.location.search
             );
