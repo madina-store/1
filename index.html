@@ -1433,31 +1433,25 @@
                 metaGrid.classList.remove('grid');
             }
 
-            // Save the exact listing location under the game details.
+            // Add exactly ONE store history entry for the details view.
+            // For YouTube games, add it only after the iframe finishes its initial load,
+            // so it sits above any history entries created by the embedded player.
             const listingState = getListingHistoryState(currentPage, selectedCategory);
-            history.pushState(
-                { view: 'game', modal: 'game', category: selectedCategory, page: currentPage },
-                '',
-                '#game'
-            );
-
             const videoContainer = document.getElementById('modal-video-container');
             const ytIframe = document.getElementById('modal-yt-iframe');
-            let iframeBackGuardAdded = false;
-            // Keep the original YouTube back guard: it makes one Android Back press
-            // reach the store's popstate handler instead of navigating inside the player.
+            let gameHistoryEntryAdded = false;
+            const addGameHistoryEntry = () => {
+                if (gameHistoryEntryAdded || document.getElementById('details-modal').classList.contains('hidden')) return;
+                gameHistoryEntryAdded = true;
+                history.pushState(
+                    { view: 'game', modal: 'game', category: listingState.category, page: listingState.page },
+                    '',
+                    '#game'
+                );
+            };
             ytIframe.onload = null;
             if (game.youtube) {
-                ytIframe.onload = () => {
-                    if (!iframeBackGuardAdded && !document.getElementById('details-modal').classList.contains('hidden')) {
-                        iframeBackGuardAdded = true;
-                        history.pushState(
-                            { view: 'game', modal: 'game', category: listingState.category, page: listingState.page, iframeGuard: true },
-                            '',
-                            '#game'
-                        );
-                    }
-                };
+                ytIframe.onload = addGameHistoryEntry;
                 let embedUrl = game.youtube;
                 if (game.youtube.includes('watch?v=')) { embedUrl = game.youtube.replace('watch?v=', 'embed/'); }
                 else if (game.youtube.includes('youtu.be/')) { embedUrl = game.youtube.replace('youtu.be/', 'www.youtube.com/embed/'); }
@@ -1466,6 +1460,7 @@
             } else {
                 ytIframe.src = '';
                 videoContainer.classList.add('hidden');
+                addGameHistoryEntry();
             }
 
             const catsList = game.categories || [game.category].filter(Boolean);
@@ -1511,15 +1506,14 @@
             const searchInput = document.getElementById('search-input');
             const state = event.state || {};
 
-            // A single Back press closes the lightbox without disturbing the game modal.
+            // Back from the image viewer returns to the still-open game details.
             if (lightboxModal && !lightboxModal.classList.contains('hidden')) {
                 lightboxModal.classList.add('hidden');
                 return;
             }
 
-            // Close game details. If the YouTube guard was just consumed, the browser
-            // is now sitting on the extra game entry; remove that entry automatically
-            // so the user's next Back press reaches the previous page/category step.
+            // The game view owns one history entry only. Popping it closes the modal;
+            // do not call history.back() again, or the next user Back can leave the site.
             if (detailsModal && !detailsModal.classList.contains('hidden')) {
                 const iframe = document.getElementById('modal-yt-iframe');
                 if (iframe) {
@@ -1528,13 +1522,9 @@
                 }
                 detailsModal.classList.add('hidden');
                 document.body.classList.remove('modal-active');
-                if (state.view === 'game' || state.modal === 'game') {
-                    history.back();
-                }
-                return;
             }
 
-            // Restore the category picker as its own navigation step.
+            // Restore the category chooser as its own step between a filtered list and home.
             if (state.view === 'categories' || state.dropdownOpen) {
                 if (typeof state.category === 'string') selectedCategory = state.category;
                 currentPage = typeof state.page === 'number' ? state.page : 1;
@@ -1545,8 +1535,6 @@
             }
 
             hideCategoriesDropdown();
-
-            // Restore the exact category and page represented by the history entry.
             if (typeof state.category === 'string') selectedCategory = state.category;
             if (typeof state.page === 'number') currentPage = state.page;
             else currentPage = 1;
