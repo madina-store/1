@@ -1259,9 +1259,22 @@
         window.changePage = function(page, pushToHistory = true) {
             if (page === currentPage) return;
             currentPage = page;
+
+            // ترقيم الصفحات يحدّث الحالة الحالية ولا يضيف خطوة رجوع جديدة.
+            // بهذا تبقى ضغطة الرجوع الأولى مخصصة لإغلاق تفاصيل اللعبة
+            // سواء كان المستخدم في PS4 أو PS5 أو قسم الريترو.
             if (pushToHistory) {
-                history.pushState({ page: page }, '', page > 1 ? `#page-${page}` : window.location.pathname + window.location.search);
+                const currentState = history.state || {};
+                const view = ['category-picker', 'category-list', 'platform-list', 'catalog-home'].includes(currentState.view)
+                    ? currentState.view
+                    : (selectedCategory !== 'الكل' ? 'category-list' : (selectedPlatform !== 'الكل' ? 'platform-list' : 'catalog-home'));
+                history.replaceState(
+                    makeCatalogState(view, selectedPlatform, selectedCategory, currentPage),
+                    '',
+                    page > 1 ? `#page-${page}` : window.location.pathname + window.location.search
+                );
             }
+
             filterAndRender();
             const gamesAnchor = document.getElementById('games-anchor');
             if (gamesAnchor) {
