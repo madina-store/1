@@ -1260,15 +1260,15 @@
             if (page === currentPage) return;
             currentPage = page;
 
-            // ترقيم الصفحات يحدّث الحالة الحالية ولا يضيف خطوة رجوع جديدة.
-            // بهذا تبقى ضغطة الرجوع الأولى مخصصة لإغلاق تفاصيل اللعبة
-            // سواء كان المستخدم في PS4 أو PS5 أو قسم الريترو.
+            // كل انتقال بين صفحات الألعاب يُسجَّل كخطوة مستقلة في سجل المتصفح.
+            // لذلك الرجوع من الصفحة 2 يعيد المستخدم إلى الصفحة 1،
+            // والرجوع من تفاصيل اللعبة/الصورة يبقى متدرجاً كما هو.
             if (pushToHistory) {
                 const currentState = history.state || {};
                 const view = ['category-picker', 'category-list', 'platform-list', 'catalog-home'].includes(currentState.view)
                     ? currentState.view
                     : (selectedCategory !== 'الكل' ? 'category-list' : (selectedPlatform !== 'الكل' ? 'platform-list' : 'catalog-home'));
-                history.replaceState(
+                history.pushState(
                     makeCatalogState(view, selectedPlatform, selectedCategory, currentPage),
                     '',
                     page > 1 ? `#page-${page}` : window.location.pathname + window.location.search
