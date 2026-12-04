@@ -856,9 +856,7 @@
                 };
                 const serialized = JSON.stringify(preview);
                 if (serialized.length <= 450000) localStorage.setItem('madina_storefront_preview_v1', serialized);
-            } catch (error) {
-                // Cache is optional; never let storage issues affect browsing.
-            }
+            } catch (error) {}
         }
 
         function maybeCompleteSecurityCheck() {
@@ -1373,7 +1371,7 @@
             if (featuredGames.length > 0) { openDetailsModal(featuredGames[heroIndex].id); }
         };
 
-        // دالة فتح تفاصيل اللعبة مع تعديل حالة السجل لضمان الإغلاق بضغطة زر واحدة (تجاوز طبقة يوتيوب الإضافية)
+        // ==================== [التعديل الجذري والنهائي لدالة عرض تفاصيل اللعبة] ====================
         window.openDetailsModal = function(gameId) {
             const game = allGames.find(g => g.id === gameId);
             if (!game) return;
@@ -1434,13 +1432,13 @@
                 metaGrid.classList.remove('grid');
             }
 
-            // استخدام pushState مرة واحدة فقط لحالة النافذة لتجنب تراكم السجل
-            history.pushState({ modal: 'game', page: currentPage }, '', '#game');
+            // إضافة حالة واحدة فقط للسجل بضغطة واحدة نظيفة
+            history.pushState({ modal: 'game', platform: selectedPlatform, category: selectedCategory, page: currentPage }, '', '#game');
 
             const videoContainer = document.getElementById('modal-video-container');
             const ytIframe = document.getElementById('modal-yt-iframe');
             
-            // إلغاء أي تأثير إضافي للـ iframe ومنع تسجيل خطوة إضافية عند تشغيل الفيديو
+            // إلغاء أي onload قديم لليوتيوب لكي لا يولد خطوات إضافية في السجل
             ytIframe.onload = null;
 
             if (game.youtube) {
@@ -1487,18 +1485,20 @@
             document.getElementById('lightbox-modal').classList.remove('hidden');
         };
 
-        // معالجة زر الرجوع لضمان الخروج بضغطة واحدة مباشرة
+        // ==================== [التعديل الجذري والنهائي لدالة مراقبة السجل وزر الرجوع] ====================
         window.addEventListener('popstate', (event) => {
             const lightboxModal = document.getElementById('lightbox-modal');
             const detailsModal = document.getElementById('details-modal');
             const searchInput = document.getElementById('search-input');
             const state = event.state || {};
 
+            // إغلاق نافذة تكبير الصورة بضغطة واحدة
             if (lightboxModal && !lightboxModal.classList.contains('hidden')) {
                 lightboxModal.classList.add('hidden');
                 return;
             }
 
+            // إغلاق نافذة تفاصيل اللعبة بضغطة واحدة فوراً سواء كنت في القائمة أو داخل أي صنف
             if (detailsModal && !detailsModal.classList.contains('hidden')) {
                 const iframe = document.getElementById('modal-yt-iframe');
                 if (iframe) {
@@ -1510,6 +1510,7 @@
                 return;
             }
 
+            // العودة الصحيحة للحالة السابقة (سواء صنف أو منصة أو رئيسية)
             if (state.view === 'category-picker' || state.view === 'category-list' ||
                 state.view === 'platform-list' || state.view === 'catalog-home') {
                 applyPlatformFilter(state.platform || 'الكل');
@@ -1527,9 +1528,6 @@
 
                 if (state.view === 'category-picker') showCategoriesDropdown();
                 else hideCategoriesDropdown();
-
-                const gamesAnchor = document.getElementById('games-anchor');
-                if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
                 return;
             }
 
@@ -1551,8 +1549,6 @@
                 if (currentPage !== event.state.page) {
                     currentPage = event.state.page;
                     filterAndRender();
-                    const gamesAnchor = document.getElementById('games-anchor');
-                    if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
                 }
                 return;
             }
@@ -1560,8 +1556,6 @@
             if (currentPage > 1) {
                 currentPage = 1;
                 filterAndRender();
-                const gamesAnchor = document.getElementById('games-anchor');
-                if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
                 return;
             }
 
@@ -1817,7 +1811,6 @@
             try {
                 initRealtimeGamesListener();
             } catch (error) {
-                console.warn("تعذر بدء مزامنة الألعاب حالياً:", error);
                 showNetworkErrorState();
             }
 
@@ -1836,12 +1829,10 @@
                         maybeCompleteSecurityCheck();
                     }
                 }, (error) => {
-                    console.warn("تعذر تحديث إعدادات المتجر من السحابة:", error);
                     hasReceivedSettingsResponse = true;
                     maybeCompleteSecurityCheck();
                 });
             } catch (error) {
-                console.warn("تعذر بدء مزامنة إعدادات المتجر:", error);
                 hasReceivedSettingsResponse = true;
                 maybeCompleteSecurityCheck();
             }
@@ -1865,7 +1856,6 @@
                 renderCurrentGames();
                 maybeCompleteSecurityCheck();
             }, (error) => {
-                console.warn("تعذرت مزامنة الألعاب مؤقتاً؛ سيبقى المحتوى المحفوظ ظاهراً:", error);
                 showNetworkErrorState();
             });
         }
@@ -1983,7 +1973,6 @@
                 document.getElementById('admin-panel').classList.add('hidden');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             } catch (error) {
-                console.error("خطأ النشر:", error);
                 showToast("حدث خطأ في الاتصال، حاول مرة أخرى.");
             } finally {
                 saveBtn.disabled = false;
@@ -2087,7 +2076,7 @@
                 if (!panel.classList.contains('hidden')) {
                     panel.scrollIntoView({ behavior: 'smooth' });
                     if (!isAdminLoggedIn) {
-                        if (loginBox) loginBox.classList.0 && loginBox.classList.remove('hidden');
+                        if (loginBox) loginBox.classList.remove('hidden');
                         if (dashboard) dashboard.classList.add('hidden');
                     } else {
                         if (loginBox) loginBox.classList.add('hidden');
