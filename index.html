@@ -1445,14 +1445,27 @@
                 metaGrid.classList.remove('grid');
             }
 
-            // إضافة حالة واحدة فقط للسجل بضغطة واحدة نظيفة
-            history.pushState({ modal: 'game', platform: selectedPlatform, category: selectedCategory, page: currentPage }, '', '#game');
+            // لا تضف حالة جديدة إذا كانت نافذة التفاصيل مفتوحة بالفعل.
+            const detailsModal = document.getElementById('details-modal');
+            if (!detailsModal || detailsModal.classList.contains('hidden')) {
+                history.pushState(
+                    { modal: 'game', platform: selectedPlatform, category: selectedCategory, page: currentPage },
+                    '',
+                    '#game'
+                );
+            }
 
             const videoContainer = document.getElementById('modal-video-container');
-            const ytIframe = document.getElementById('modal-yt-iframe');
-            
-            // إلغاء أي onload قديم لليوتيوب لكي لا يولد خطوات إضافية في السجل
-            ytIframe.onload = null;
+            let ytIframe = document.getElementById('modal-yt-iframe');
+
+            // إعادة إنشاء إطار يوتيوب عند كل فتح للتخلص من سجل التنقل الداخلي
+            // الذي قد يستهلك ضغطة الرجوع الأولى في بعض متصفحات الهواتف.
+            if (ytIframe) {
+                const freshFrame = ytIframe.cloneNode(false);
+                freshFrame.removeAttribute('src');
+                ytIframe.replaceWith(freshFrame);
+                ytIframe = freshFrame;
+            }
 
             if (game.youtube) {
                 let embedUrl = game.youtube;
@@ -1515,8 +1528,11 @@
             if (detailsModal && !detailsModal.classList.contains('hidden')) {
                 const iframe = document.getElementById('modal-yt-iframe');
                 if (iframe) {
-                    iframe.onload = null;
-                    iframe.src = '';
+                    // لا ننتقل إلى about:blank لأنه قد يضيف خطوة في سجل الرجوع.
+                    // استبدال الإطار يزيل سجل يوتيوب الداخلي بالكامل.
+                    const freshFrame = iframe.cloneNode(false);
+                    freshFrame.removeAttribute('src');
+                    iframe.replaceWith(freshFrame);
                 }
                 detailsModal.classList.add('hidden');
                 document.body.classList.remove('modal-active');
