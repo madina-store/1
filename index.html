@@ -152,6 +152,7 @@
         </p>
     </div>
     <script>
+        // Fail-safe: if Firebase's module cannot load, never leave the visitor behind a permanent screen.
         window.__madinaSecurityFallback = setTimeout(() => {
             if (window.__madinaSecurityReady) return;
             const title = document.getElementById('security-title');
@@ -210,6 +211,7 @@
     </header>
 
     <script>
+        // Show the last saved store logo immediately, without waiting for Firebase or external modules.
         (function () {
             try {
                 const cachedLogo = localStorage.getItem('madina_store_logo_v1');
@@ -223,7 +225,9 @@
                 image.src = cachedLogo;
                 image.style.display = 'block';
                 fallback.style.display = 'none';
-            } catch (error) {}
+            } catch (error) {
+                // Private browsing or storage restrictions must never stop the storefront from appearing.
+            }
         })();
     </script>
 
@@ -287,7 +291,7 @@
             </div>
         </section>
 
-        <!-- زر الفئات المنسدل الفخم -->
+        <!-- زر الفئات المنسدل الفخم بجانب زر الكل -->
         <section class="flex items-center gap-2.5 relative w-full">
             <button onclick="setCategory('الكل')" id="cat-all-btn" class="px-4 py-2.5 rounded-xl text-xs font-black transition flex items-center gap-1.5 shrink-0 shadow bg-[#0b0f19] border border-slate-800 text-slate-300 hover:border-cyan-400">
                 <span>الكل</span>
@@ -303,6 +307,7 @@
                     <i class="fa-solid fa-chevron-down text-xs text-cyan-400 transition-transform duration-300 shrink-0 mr-1.5" id="dropdown-arrow-icon"></i>
                 </button>
 
+                <!-- القائمة المنسدلة للأصناف -->
                 <div id="categories-dropdown-menu" class="hidden absolute top-full left-0 right-0 mt-2 bg-[#090d16] border border-cyan-500/40 rounded-2xl shadow-2xl z-50 max-h-64 overflow-y-auto p-2 space-y-1">
                     <div class="p-2 text-[11px] font-bold text-cyan-400 border-b border-slate-800 mb-1 flex items-center gap-1.5">
                         <i class="fa-solid fa-list-ul"></i> اضغط لاختيار صنف اللعبة المطلوب:
@@ -312,7 +317,7 @@
             </div>
         </section>
 
-        <!-- شبكة الألعاب -->
+        <!-- شبكة الألعاب المتمركزة تماماً -->
         <div id="games-anchor"></div>
         <section class="w-full">
             <div id="games-grid" class="games-grid-layout"></div>
@@ -341,7 +346,9 @@
                 </div>
 
                 <div class="bg-[#05070b] border border-slate-800 rounded-xl p-3 space-y-2">
-                    <label class="block text-xs font-bold text-cyan-400"><i class="fa-solid fa-image"></i> تغيير شعار المتجر:</label>
+                    <label class="block text-xs font-bold text-cyan-400">
+                        <i class="fa-solid fa-image"></i> تغيير شعار المتجر:
+                    </label>
                     <input type="file" id="logo-file-input" accept="image/*" class="w-full bg-[#0b0f19] border border-slate-800 rounded-lg p-2 text-xs text-slate-300">
                     <button onclick="uploadAndSaveLogo()" class="w-full bg-cyan-500 hover:bg-cyan-600 text-slate-950 py-2 rounded-lg font-bold text-xs transition">حفظ الشعار للسحاب فورا 🌟</button>
                 </div>
@@ -367,19 +374,24 @@
                 </div>
 
                 <div class="bg-[#05070b] border border-slate-800 rounded-xl p-3.5 space-y-2">
-                    <label class="block text-xs font-bold text-cyan-400 mb-1"><i class="fa-solid fa-tags"></i> أصناف اللعبة *:</label>
+                    <label class="block text-xs font-bold text-cyan-400 mb-1">
+                        <i class="fa-solid fa-tags"></i> أصناف اللعبة (اختر تصنيفاً أو أكثر بدقة) *:
+                    </label>
                     <div id="admin-categories-checkboxes" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-40 overflow-y-auto p-2 bg-[#0b0f19] rounded-lg text-xs"></div>
                 </div>
 
                 <div class="bg-[#05070b] border border-slate-800 rounded-xl p-3 space-y-2">
-                    <label class="block text-xs font-bold text-cyan-400"><i class="fa-solid fa-star"></i> التصنيف الرئيسي *:</label>
-                    <select id="game-main-category" class="w-full bg-[#0b0f19] border border-slate-800 rounded-xl p-2.5 text-xs text-cyan-300 font-bold focus:outline-none focus:border-cyan-500"></select>
+                    <label class="block text-xs font-bold text-cyan-400">
+                        <i class="fa-solid fa-star"></i> التصنيف الرئيسي (يظهر على واجهة اللعبة أسفل الاسم) *:
+                    </label>
+                    <select id="game-main-category" class="w-full bg-[#0b0f19] border border-slate-800 rounded-xl p-2.5 text-xs text-cyan-300 font-bold focus:outline-none focus:border-cyan-500">
+                    </select>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <input type="text" id="game-size" placeholder="حجم اللعبة (مثال: 2) *" class="bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
                     <input type="text" id="game-year" placeholder="سنة الإصدار (مثال: 2007) *" class="bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
-                    <input type="text" id="game-director" placeholder="اسم المخرج *" class="bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
+                    <input type="text" id="game-director" placeholder="اسم المخرج (مثال: جيمس كاميرون) *" class="bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white">
                 </div>
 
                 <div class="grid grid-cols-1 gap-3">
@@ -394,13 +406,15 @@
                 <textarea id="game-desc" rows="2" placeholder="نبذة مختصرة عن اللعبة... *" class="w-full bg-[#05070b] border border-slate-800 rounded-xl p-3 text-sm text-white"></textarea>
 
                 <div>
-                    <label class="block text-xs font-bold text-cyan-400 mb-1">رابط غلاف اللعبة الرئيسي *:</label>
-                    <textarea id="game-cover-url" rows="2" placeholder="https://..." class="w-full bg-[#05070b] border border-slate-800 rounded-xl p-2.5 text-xs text-left dir-ltr text-white focus:outline-none focus:border-cyan-500"></textarea>
+                    <label class="block text-xs font-bold text-cyan-400 mb-1">رابط غلاف اللعبة الرئيسي (Cover Image URL) *:</label>
+                    <textarea id="game-cover-url" rows="2" placeholder="https://... رابط الصورة الرئيسية" class="w-full bg-[#05070b] border border-slate-800 rounded-xl p-2.5 text-xs text-left dir-ltr text-white focus:outline-none focus:border-cyan-500"></textarea>
                 </div>
 
                 <div class="bg-[#05070b] border border-slate-800 rounded-xl p-3 space-y-2">
-                    <label class="block text-xs font-bold text-cyan-400"><i class="fa-regular fa-images"></i> لقطات الشاشة (كل رابط في سطر) *:</label>
-                    <textarea id="game-images-box" rows="3" placeholder="https://img1.jpg" class="w-full bg-[#0b0f19] border border-slate-800 rounded-lg p-2.5 text-xs text-left dir-ltr text-slate-200 focus:outline-none focus:border-cyan-500"></textarea>
+                    <label class="block text-xs font-bold text-cyan-400">
+                        <i class="fa-regular fa-images"></i> لقطات الشاشة (ضع روابط الصور، كل رابط في سطر) *:
+                    </label>
+                    <textarea id="game-images-box" rows="3" placeholder="https://img1.jpg&#10;https://img2.jpg" class="w-full bg-[#0b0f19] border border-slate-800 rounded-lg p-2.5 text-xs text-left dir-ltr text-slate-200 focus:outline-none focus:border-cyan-500"></textarea>
                 </div>
 
                 <textarea id="game-youtube" rows="2" placeholder="رابط فيديو يوتيوب للعبة (اختياري)" class="w-full bg-[#05070b] border border-slate-800 rounded-xl p-2.5 text-xs text-left dir-ltr text-white focus:outline-none focus:border-cyan-500"></textarea>
@@ -413,13 +427,20 @@
     </main>
 
     <script>
+        // Paint the last successful storefront instantly; Firebase will refresh it afterwards.
         (function () {
             try {
                 const saved = localStorage.getItem('madina_storefront_preview_v1');
                 if (saved) {
                     const preview = JSON.parse(saved);
-                    const setHtml = (id, html) => { const el = document.getElementById(id); if (el && typeof html === 'string') el.innerHTML = html; };
-                    const setText = (id, value) => { const el = document.getElementById(id); if (el && typeof value === 'string') el.textContent = value; };
+                    const setHtml = (id, html) => {
+                        const el = document.getElementById(id);
+                        if (el && typeof html === 'string') el.innerHTML = html;
+                    };
+                    const setText = (id, value) => {
+                        const el = document.getElementById(id);
+                        if (el && typeof value === 'string') el.textContent = value;
+                    };
                     const grid = document.getElementById('games-grid');
                     if (grid && typeof preview.gridHtml === 'string' && preview.gridHtml) {
                         if (typeof preview.gridClass === 'string') grid.className = preview.gridClass;
@@ -435,7 +456,45 @@
                     setText('all-count-badge', preview.allCount || '');
                     setText('selected-category-label', preview.categoryLabel || '📂 اختر صنف لعبتك المفضلة...');
                 }
-            } catch (error) {}
+                // Upgrade path: older versions cached the game records but not their rendered HTML.
+                const grid = document.getElementById('games-grid');
+                if (grid && !grid.children.length) {
+                    const cachedGames = JSON.parse(localStorage.getItem('madina_games_cache_v1') || '[]');
+                    if (Array.isArray(cachedGames) && cachedGames.length) {
+                        const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+                        const games = cachedGames.filter(game => game && typeof game.id === 'string' && typeof game.title === 'string')
+                            .sort((a,b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+                        const firstPage = games.slice(0, 8);
+                        window.__madinaInitialGames = firstPage;
+                        grid.className = 'games-grid-layout';
+                        grid.innerHTML = firstPage.map((game, index) => {
+                            const cover = game.coverImage || (Array.isArray(game.images) && game.images[0]) || game.image || '';
+                            const category = game.category || (Array.isArray(game.categories) && game.categories[0]) || '';
+                            return `<article class="first-paint-card" data-preview-index="${index}"><div class="fp-image-wrap">${cover ? `<img class="fp-image" src="${esc(cover)}" alt="${esc(game.title)}" loading="eager" fetchpriority="high">` : '<div style="color:#22d3ee;font-size:32px">🎮</div>'}</div><div class="fp-body"><h3 class="fp-title">${esc(game.title)}</h3><div class="fp-meta">${esc(category)}${game.size ? ` · ${esc(game.size)} GB` : ''}</div></div></article>`;
+                        }).join('');
+                        grid.addEventListener('click', event => {
+                            const card = event.target.closest('[data-preview-index]');
+                            if (!card) return;
+                            const game = window.__madinaInitialGames?.[Number(card.dataset.previewIndex)];
+                            if (game && typeof window.openDetailsModal === 'function') window.openDetailsModal(game.id);
+                        });
+                        const hero = document.getElementById('hero-section');
+                        if (hero && firstPage.length) {
+                            const featured = games.slice(0, 5);
+                            const top = featured[0];
+                            const topImage = top.coverImage || (Array.isArray(top.images) && top.images[0]) || top.image || '';
+                            hero.classList.remove('hidden');
+                            hero.innerHTML = `<div class="fp-hero-art">${topImage ? `<img id="hero-bg" class="fp-hero-image" src="${esc(topImage)}" alt="${esc(top.title)}" fetchpriority="high">` : '<div class="fp-hero-image"></div>'}<div class="fp-hero-overlay"><span style="color:#6ee7b7;font-size:12px;font-weight:800;margin-bottom:8px">أضيف حديثاً ✨</span><h2 id="hero-title" style="color:#fff;font-size:24px;font-weight:900;margin:0 0 10px">${esc(top.title)}</h2><div id="hero-thumbs" class="fp-hero-thumbs">${featured.map((game,index)=>{const img=game.coverImage || (Array.isArray(game.images)&&game.images[0]) || game.image || '';return img ? `<img src="${esc(img)}" alt="${esc(game.title)}" data-hero-index="${index}">` : '';}).join('')}</div></div><div style="position:absolute;bottom:0;left:0;width:100%;height:4px;background:#1e293b"><div id="hero-timer-bar" style="height:100%;width:30%;background:#22d3ee"></div></div></div>`;
+                        }
+                    }
+                }
+                const cart = JSON.parse(localStorage.getItem('madina_cart') || '[]');
+                const badge = document.getElementById('cart-badge');
+                if (badge && Array.isArray(cart)) badge.textContent = String(cart.length);
+            } catch (error) {
+                // A bad or outdated cache must never stop the live storefront.
+                console.warn('تعذر عرض النسخة المحلية الأولية للمتجر:', error);
+            }
         })();
     </script>
 
@@ -452,6 +511,7 @@
                 <div>
                     <h2 class="text-lg font-black text-white">متجر المدينة</h2>
                     <p class="text-xs text-cyan-400 font-bold mt-0.5">عالمك، مغامرتك، ألعابك</p>
+                    <p class="text-[11px] text-slate-400 mt-1">الدعم الفني والخدمات السريعة</p>
                 </div>
                 
                 <a href="https://wa.me/9647858858844?text=السلام عليكم" target="_blank" class="block bg-[#05070b] hover:bg-[#0b0f19] border border-emerald-500/50 hover:border-emerald-400 rounded-2xl p-4 transition group shadow-[0_0_15px_rgba(16,185,129,0.15)]">
@@ -464,6 +524,9 @@
                     <div class="inline-flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-400/40 text-emerald-300 text-xs font-bold px-3 py-1 rounded-full mt-1">
                         <span>💬 اضغط هنا للمراسلة الفورية عبر واتساب</span>
                     </div>
+                    <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+                        هل تواجه مشكلة أو ترغب بطلب لعبة؟ تواصل معنا وسنكون في خدمتك فوراً!
+                    </p>
                 </a>
 
                 <a href="https://www.google.com/maps/search/?api=1&query=ذي+قار+قضاء+النصر" target="_blank" class="flex items-center justify-center gap-2 w-full py-3 rounded-xl border border-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 font-bold text-xs transition">
@@ -477,7 +540,7 @@
         </div>
     </footer>
 
-    <!-- نافذة تفاصيل اللعبة (بدون زر إغلاق إضافي - زر الرجوع بالهاتف يعيد للخلف) -->
+    <!-- نافذة تفاصيل اللعبة -->
     <div id="details-modal" class="hidden fixed inset-0 z-50 bg-[#0b0f19] overflow-y-auto flex flex-col justify-between p-4 sm:p-6">
         <div class="max-w-xl mx-auto w-full space-y-4 pt-4 pb-20">
             <div id="modal-video-container" class="w-full aspect-video bg-black rounded-2xl overflow-hidden border border-slate-900 hidden">
@@ -532,7 +595,7 @@
         </div>
     </div>
 
-    <!-- نافذة تكبير الصورة (Lightbox) -->
+    <!-- نافذة تكبير الصورة -->
     <div id="lightbox-modal" class="hidden fixed inset-0 z-[60] bg-black/95 backdrop-blur-lg flex items-center justify-center p-2">
         <button onclick="prevLightboxImage()" class="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-900/80 text-cyan-400 border border-cyan-500/40 flex items-center justify-center text-xl z-20 hover:bg-cyan-500 hover:text-slate-950 transition">
             <i class="fa-solid fa-chevron-right"></i>
@@ -548,7 +611,7 @@
         </button>
     </div>
 
-    <!-- نافذة السلة -->
+    <!-- نافذة السلة الفخمة -->
     <div id="cart-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
         <div class="bg-[#0b0f19] border-2 border-cyan-400 rounded-3xl max-w-md w-full p-5 space-y-4 shadow-[0_0_40px_rgba(6,182,212,0.4)]">
             <div class="flex justify-between items-center border-b border-slate-800 pb-3">
@@ -566,7 +629,7 @@
         </div>
     </div>
 
-    <!-- سكربت فايربيس والمنطق البرمجي الآمن لتنقل زر الرجوع -->
+    <!-- سكربت فايربيس والمنطق البرمجي الآمن -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getFirestore, collection, onSnapshot, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
@@ -649,6 +712,16 @@
         const STORE_LOGO_CACHE_KEY = 'madina_store_logo_v1';
         const GAMES_CACHE_KEY = 'madina_games_cache_v1';
 
+        // A brief network change should not cover the shop or force the visitor to refresh.
+        window.addEventListener('online', () => {
+            const banner = document.getElementById('offline-banner');
+            if (banner) banner.classList.add('hidden');
+        });
+        window.addEventListener('offline', () => {
+            const banner = document.getElementById('offline-banner');
+            if (banner) banner.classList.add('hidden');
+        });
+
         const searchItemsList = [
             "ألعاب PS4 🎮",
             "ألعاب PS5 ⚡",
@@ -696,14 +769,20 @@
                     image.style.display = 'block';
                     fallback.classList.add('hidden');
                     fallback.style.display = 'none';
-                    if (imageId === 'store-logo-img') { isStoreLogoReady = true; maybeCompleteSecurityCheck(); }
+                    if (imageId === 'store-logo-img') {
+                        isStoreLogoReady = true;
+                        maybeCompleteSecurityCheck();
+                    }
                 };
                 image.onerror = () => {
                     image.classList.add('hidden');
                     image.style.display = 'none';
                     fallback.classList.remove('hidden');
                     fallback.style.display = 'flex';
-                    if (imageId === 'store-logo-img') { isStoreLogoReady = true; maybeCompleteSecurityCheck(); }
+                    if (imageId === 'store-logo-img') {
+                        isStoreLogoReady = true;
+                        maybeCompleteSecurityCheck();
+                    }
                 };
                 if (imageId === 'store-logo-img') isStoreLogoReady = false;
                 image.src = logoUrl;
@@ -711,7 +790,9 @@
             });
 
             if (saveToCache) {
-                try { localStorage.setItem(STORE_LOGO_CACHE_KEY, logoUrl); } catch (error) {}
+                try { localStorage.setItem(STORE_LOGO_CACHE_KEY, logoUrl); } catch (error) {
+                    console.warn('تعذر حفظ نسخة الشعار محلياً:', error);
+                }
             }
         }
 
@@ -719,7 +800,9 @@
             try {
                 const cachedLogo = localStorage.getItem(STORE_LOGO_CACHE_KEY);
                 if (cachedLogo) applyStoreLogo(cachedLogo, false);
-            } catch (error) {}
+            } catch (error) {
+                console.warn('تعذر قراءة نسخة الشعار المحلية:', error);
+            }
         }
 
         function renderCurrentGames() {
@@ -735,15 +818,21 @@
                 if (!Array.isArray(cachedGames)) return;
                 allGames = cachedGames.filter(game => game && typeof game.id === 'string' && typeof game.title === 'string');
                 if (allGames.length) renderCurrentGames();
-            } catch (error) {}
+            } catch (error) {
+                console.warn('تعذر قراءة نسخة الألعاب المحلية:', error);
+            }
         }
 
         function saveCachedGames(games) {
             try {
                 const serialized = JSON.stringify(games);
+                // Keep within typical mobile localStorage limits; a failed cache never affects Firebase.
                 if (serialized.length <= 1500000) localStorage.setItem(GAMES_CACHE_KEY, serialized);
-            } catch (error) {}
+            } catch (error) {
+                console.warn('تعذر حفظ نسخة الألعاب المحلية:', error);
+            }
         }
+
 
         function saveStorefrontPreview() {
             try {
@@ -768,7 +857,9 @@
                 };
                 const serialized = JSON.stringify(preview);
                 if (serialized.length <= 450000) localStorage.setItem('madina_storefront_preview_v1', serialized);
-            } catch (error) {}
+            } catch (error) {
+                // Cache is optional; never let storage issues affect browsing.
+            }
         }
 
         function maybeCompleteSecurityCheck() {
@@ -813,6 +904,7 @@
         }
 
         function showNetworkErrorState() {
+            // Keep any cached games visible. A network error is not proof that the store has no games.
             filterAndRender();
             maybeCompleteSecurityCheck();
         }
@@ -865,18 +957,25 @@
         window.triggerFlyToCart = function(event, imgUrl) {
             const cartBtn = document.getElementById('cart-btn-target');
             if (!cartBtn) return;
+
             const cartRect = cartBtn.getBoundingClientRect();
             const startRect = event.target.getBoundingClientRect();
+
             const flyer = document.createElement('img');
             flyer.src = imgUrl || 'https://via.placeholder.com/80';
             flyer.className = 'flying-item';
+            
             flyer.style.left = `${startRect.left + (startRect.width / 2) - 25}px`;
             flyer.style.top = `${startRect.top + (startRect.height / 2) - 25}px`;
+
             const dx = (cartRect.left + cartRect.width / 2) - (startRect.left + startRect.width / 2);
             const dy = (cartRect.top + cartRect.height / 2) - (startRect.top + startRect.height / 2);
+
             flyer.style.setProperty('--dx', `${dx}px`);
             flyer.style.setProperty('--dy', `${dy}px`);
+
             document.body.appendChild(flyer);
+
             setTimeout(() => {
                 flyer.remove();
                 cartBtn.classList.add('scale-125', 'border-cyan-400');
@@ -888,13 +987,16 @@
             const container = document.getElementById('admin-categories-checkboxes');
             const mainCatSelect = document.getElementById('game-main-category');
             if (!container || !mainCatSelect) return;
+
             const subCategories = ALL_CATEGORIES.filter(c => c !== "الكل");
+            
             container.innerHTML = subCategories.map(cat => `
                 <label class="flex items-center gap-2 cursor-pointer hover:text-cyan-400 select-none">
                     <input type="checkbox" name="game-cat-checkbox" value="${cat}" onchange="updateMainCategoryDropdown()" class="rounded bg-[#05070b] border-slate-800 text-cyan-500 focus:ring-0">
                     <span>${cat}</span>
                 </label>
             `).join('');
+            
             updateMainCategoryDropdown();
         }
 
@@ -902,7 +1004,10 @@
             const mainCatSelect = document.getElementById('game-main-category');
             if (!mainCatSelect) return;
             const currentSelected = mainCatSelect.value;
-            const checkedBoxes = Array.from(document.querySelectorAll('input[name="game-cat-checkbox"]:checked')).map(cb => cb.value);
+
+            const checkedBoxes = Array.from(document.querySelectorAll('input[name="game-cat-checkbox"]:checked'))
+                .map(cb => cb.value);
+
             if (checkedBoxes.length === 0) {
                 mainCatSelect.innerHTML = `<option value="">(اختر التصنيفات أولاً أعلاه)</option>`;
             } else {
@@ -914,16 +1019,29 @@
 
         renderAdminCheckboxes();
 
-        function updateCartBadge() { document.getElementById('cart-badge').innerText = cart.length; }
+        function updateCartBadge() {
+            document.getElementById('cart-badge').innerText = cart.length;
+        }
         updateCartBadge();
 
         window.addToCart = function(gameId, event) {
             const game = allGames.find(g => g.id === gameId);
             if (!game) return;
+            
             const coverImg = game.coverImage || (game.images && game.images[0]) || game.image || '';
-            if (event) triggerFlyToCart(event, coverImg);
+
+            if (event) {
+                triggerFlyToCart(event, coverImg);
+            }
+
             if (!cart.some(item => item.id === gameId)) {
-                cart.push({ id: game.id, title: game.title, cover: coverImg, platform: game.platform || 'PS4', size: game.size || '' });
+                cart.push({ 
+                    id: game.id, 
+                    title: game.title, 
+                    cover: coverImg,
+                    platform: game.platform || 'PS4',
+                    size: game.size || ''
+                });
                 localStorage.setItem('madina_cart', JSON.stringify(cart));
                 updateCartBadge();
                 filterAndRender();
@@ -946,7 +1064,6 @@
             if (isHidden) {
                 modal.classList.remove('hidden');
                 renderCartItems();
-                history.pushState({ view: 'cart' }, '', '#cart');
             } else {
                 modal.classList.add('hidden');
             }
@@ -955,6 +1072,7 @@
         function renderCartItems() {
             const list = document.getElementById('cart-items-list');
             const actionsBox = document.getElementById('cart-actions-box');
+
             if (cart.length === 0) {
                 list.innerHTML = `
                     <div class="text-center py-8 space-y-3">
@@ -963,15 +1081,20 @@
                         </div>
                         <div class="space-y-1">
                             <h4 class="text-cyan-300 font-black text-sm">سلتك تشعر بالوحدة! 😢</h4>
-                            <p class="text-slate-400 text-xs leading-relaxed max-w-xs mx-auto">تصفح المتجر واختر مغامرتك القادمة! 🎮✨</p>
+                            <p class="text-slate-400 text-xs leading-relaxed max-w-xs mx-auto">
+                                لدينا الكثير من الألعاب الفخمة بانتظارك، وأنت لم تضف أي لعبة للسلة حتى الآن. تصفح المتجر واختر مغامرتك القادمة! 🎮✨
+                            </p>
                         </div>
                     </div>
                 `;
                 actionsBox.innerHTML = `
-                    <button onclick="toggleCartModal()" class="w-full bg-[#05070b] hover:bg-slate-900 border border-slate-800 text-slate-300 py-3 rounded-xl font-bold text-xs transition">تصفح الألعاب الآن 🚀</button>
+                    <button onclick="toggleCartModal()" class="w-full bg-[#05070b] hover:bg-slate-900 border border-slate-800 text-slate-300 py-3 rounded-xl font-bold text-xs transition">
+                        تصفح الألعاب الآن 🚀
+                    </button>
                 `;
                 return;
             }
+
             list.innerHTML = cart.map((item, idx) => `
                 <div class="flex items-center justify-between bg-[#05070b] p-3 rounded-2xl border border-slate-800 gap-3">
                     <div class="flex items-center gap-3">
@@ -989,6 +1112,7 @@
                     </button>
                 </div>
             `).join('');
+
             actionsBox.innerHTML = `
                 <button onclick="sendCartToWhatsApp()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 py-3 rounded-xl font-black text-sm flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(16,185,129,0.4)]">
                     <i class="fa-brands fa-whatsapp text-lg"></i> إرسال الطلب عبر واتساب
@@ -999,37 +1123,30 @@
         window.sendCartToWhatsApp = function() {
             if (cart.length === 0) return;
             let msg = "السلام عليكم، أرغب بطلب الألعاب التالية من متجر المدينة:\n";
-            cart.forEach((item, idx) => { msg += `${idx + 1}- ${item.title} (${item.platform})\n`; });
+            cart.forEach((item, idx) => {
+                msg += `${idx + 1}- ${item.title} (${item.platform})\n`;
+            });
             window.open(`https://wa.me/9647858858844?text=${encodeURIComponent(msg)}`, '_blank');
         };
+
+        // Platform/category navigation is recorded independently from pagination.
+        // This patch intentionally does not change changePage() or page-history behavior.
+        function makeCatalogState(view, platform = selectedPlatform, category = selectedCategory, page = currentPage) {
+            return { view, platform, category, page };
+        }
 
         function applyPlatformFilter(plat) {
             selectedPlatform = plat || 'الكل';
             ['الكل', 'PS5', 'PS4', 'الريترو للـ PS4'].forEach(p => {
                 const btn = document.getElementById(`plat-${p}`);
-                if (btn) btn.className = "plat-btn bg-[#0b0f19] border border-slate-800 text-slate-300 py-2.5 px-4 rounded-xl font-bold text-sm transition whitespace-nowrap";
+                if (btn) {
+                    btn.className = "plat-btn bg-[#0b0f19] border border-slate-800 text-slate-300 py-2.5 px-4 rounded-xl font-bold text-sm transition whitespace-nowrap";
+                }
             });
             const activeBtn = document.getElementById(`plat-${selectedPlatform}`);
-            if (activeBtn) activeBtn.className = "plat-btn cyan-gradient-btn py-2.5 px-4 rounded-xl font-black text-sm transition whitespace-nowrap";
-        }
-
-        window.setPlatform = function(plat) {
-            if (!['الكل', 'PS5', 'PS4', 'الريترو للـ PS4'].includes(plat)) return;
-            if (selectedPlatform !== plat) {
-                currentPage = 1;
-                history.pushState({ view: 'listing', platform: plat, category: selectedCategory, page: 1 }, '', window.location.pathname + window.location.search);
+            if (activeBtn) {
+                activeBtn.className = "plat-btn cyan-gradient-btn py-2.5 px-4 rounded-xl font-black text-sm transition whitespace-nowrap";
             }
-            applyPlatformFilter(plat);
-            currentPage = 1;
-            filterAndRender();
-        };
-
-        function getListingHistoryState(page = currentPage, category = selectedCategory) {
-            return { view: 'listing', platform: selectedPlatform, category: category, page: page };
-        }
-
-        function getListingHistoryUrl(page = currentPage) {
-            return page > 1 ? `#page-${page}` : window.location.pathname + window.location.search;
         }
 
         function hideCategoriesDropdown() {
@@ -1046,20 +1163,42 @@
             if (arrow) arrow.classList.add('rotate-180');
         }
 
+        window.setPlatform = function(plat) {
+            if (!['الكل', 'PS5', 'PS4', 'الريترو للـ PS4'].includes(plat)) return;
+            if (selectedPlatform !== plat) {
+                currentPage = 1;
+                history.pushState(
+                    makeCatalogState('platform-list', plat, selectedCategory, 1),
+                    '',
+                    window.location.pathname + window.location.search
+                );
+            }
+            applyPlatformFilter(plat);
+            currentPage = 1;
+            renderCategoriesBar();
+            filterAndRender();
+        };
+
         window.toggleCategoriesDropdown = function(event) {
             event.stopPropagation();
             const menu = document.getElementById('categories-dropdown-menu');
             if (!menu) return;
+
             if (menu.classList.contains('hidden')) {
                 showCategoriesDropdown();
-                const state = history.state;
-                if (!state || state.view !== 'categories') {
-                    history.pushState({ view: 'categories', platform: selectedPlatform, category: selectedCategory, page: currentPage }, '', '#categories');
+                if (!history.state || history.state.view !== 'category-picker') {
+                    history.pushState(
+                        makeCatalogState('category-picker'),
+                        '',
+                        '#categories'
+                    );
                 }
             } else {
                 hideCategoriesDropdown();
-                if (history.state && history.state.view === 'categories') {
-                    history.replaceState(getListingHistoryState(), '', getListingHistoryUrl());
+                if (history.state && history.state.view === 'category-picker') {
+                    // Remove the temporary picker entry rather than replacing the
+                    // previous catalog state. Back then remains inside the store.
+                    history.back();
                 }
             }
         };
@@ -1068,23 +1207,32 @@
             const menu = document.getElementById('categories-dropdown-menu');
             if (menu && !menu.classList.contains('hidden')) {
                 hideCategoriesDropdown();
-                if (history.state && history.state.view === 'categories') {
-                    history.replaceState(getListingHistoryState(), '', getListingHistoryUrl());
+                if (history.state && history.state.view === 'category-picker') {
+                    history.back();
                 }
             }
         });
 
         window.setCategory = function(cat) {
-            const wasCategoriesStep = history.state && history.state.view === 'categories';
+            if (typeof cat !== 'string') return;
+            const changed = selectedCategory !== cat;
             selectedCategory = cat;
             currentPage = 1;
-            if (wasCategoriesStep) {
-                history.replaceState({ view: 'categories', platform: selectedPlatform, category: selectedCategory, page: 1 }, '', '#categories');
-            }
+
             renderCategoriesBar();
             filterAndRender();
             hideCategoriesDropdown();
-            history.pushState(getListingHistoryState(1, selectedCategory), '', getListingHistoryUrl(1));
+
+            // Keep the category-picker entry behind the category results.
+            // A Back press from the results restores the chooser; the next one
+            // restores the previous platform/home listing.
+            if (changed || (history.state && history.state.view === 'category-picker')) {
+                history.pushState(
+                    makeCatalogState('category-list', selectedPlatform, selectedCategory, 1),
+                    '',
+                    window.location.pathname + window.location.search
+                );
+            }
         };
 
         window.handleSortChange = function() {
@@ -1096,6 +1244,7 @@
         window.handleSearchInput = function() {
             const searchInputElem = document.getElementById('search-input');
             const query = searchInputElem ? searchInputElem.value.trim() : '';
+
             if (query.length > 0 && !isSearchingActive) {
                 isSearchingActive = true;
                 history.pushState({ search: true }, '', '#search');
@@ -1103,6 +1252,7 @@
                 isSearchingActive = false;
                 history.replaceState({ page: currentPage }, '', window.location.pathname + window.location.search);
             }
+
             currentPage = 1;
             togglePlaceholderVisibility();
             filterAndRender();
@@ -1111,22 +1261,26 @@
         window.handleSearchKeydown = function(event) {
             if (event.key === 'Enter') {
                 const searchInputElem = document.getElementById('search-input');
-                if (searchInputElem) searchInputElem.blur();
+                if (searchInputElem) { searchInputElem.blur(); }
                 const gamesAnchor = document.getElementById('games-anchor');
-                if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
+                if (gamesAnchor) { gamesAnchor.scrollIntoView({ behavior: 'smooth' }); }
             }
         };
 
+        // تحديث التنقل بين الصفحات مع دعم زر الرجوع في الهاتف
         window.changePage = function(page, pushToHistory = true) {
             if (page === currentPage) return;
             currentPage = page;
             if (pushToHistory) {
-                history.pushState(getListingHistoryState(page, selectedCategory), '', getListingHistoryUrl(page));
+                history.pushState({ page: page }, '', page > 1 ? `#page-${page}` : window.location.pathname + window.location.search);
             }
             filterAndRender();
             const gamesAnchor = document.getElementById('games-anchor');
-            if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
-            else window.scrollTo({ top: 300, behavior: 'smooth' });
+            if (gamesAnchor) {
+                gamesAnchor.scrollIntoView({ behavior: 'smooth' });
+            } else {
+                window.scrollTo({ top: 300, behavior: 'smooth' });
+            }
         };
 
         function isGameMatchingCategory(game, cat) {
@@ -1164,7 +1318,10 @@
             dropdownList.innerHTML = subCategories.map(cat => {
                 const count = platformFilteredGames.filter(g => isGameMatchingCategory(g, cat)).length;
                 const isSelected = selectedCategory === cat;
-                const itemClass = isSelected ? "bg-cyan-500/20 border border-cyan-400 text-cyan-300 font-black" : "bg-[#05070b] border border-slate-800/80 text-slate-300 hover:border-cyan-500/50 hover:bg-slate-900 font-bold";
+                const itemClass = isSelected 
+                    ? "bg-cyan-500/20 border border-cyan-400 text-cyan-300 font-black" 
+                    : "bg-[#05070b] border border-slate-800/80 text-slate-300 hover:border-cyan-500/50 hover:bg-slate-900 font-bold";
+                
                 return `
                     <button onclick="setCategory('${cat}')" class="w-full text-right px-3 py-2 rounded-xl text-xs transition flex items-center justify-between ${itemClass}">
                         <span class="truncate">${cat}</span>
@@ -1286,27 +1443,29 @@
                 metaGrid.classList.remove('grid');
             }
 
-            const listingState = getListingHistoryState(currentPage, selectedCategory);
+            // Put the store's modal state on top of browser history before loading the video iframe.
+            history.pushState({ modal: 'game', page: currentPage }, '', '#game');
+
             const videoContainer = document.getElementById('modal-video-container');
             const ytIframe = document.getElementById('modal-yt-iframe');
-            let gameHistoryEntryAdded = false;
-            const addGameHistoryEntry = () => {
-                if (gameHistoryEntryAdded || document.getElementById('details-modal').classList.contains('hidden')) return;
-                gameHistoryEntryAdded = true;
-                history.pushState({ view: 'game', modal: 'game', platform: listingState.platform, category: listingState.category, page: listingState.page }, '', '#game');
+            let iframeBackGuardAdded = false;
+            ytIframe.onload = () => {
+                // YouTube may add an inner-frame history step after its player finishes loading.
+                // Add a final store history state so one Android Back press closes the game details.
+                if (!iframeBackGuardAdded && !document.getElementById('details-modal').classList.contains('hidden')) {
+                    iframeBackGuardAdded = true;
+                    history.pushState({ modal: 'game', page: currentPage, iframeGuard: true }, '', '#game');
+                }
             };
-            ytIframe.onload = null;
             if (game.youtube) {
-                ytIframe.onload = addGameHistoryEntry;
                 let embedUrl = game.youtube;
-                if (game.youtube.includes('watch?v=')) embedUrl = game.youtube.replace('watch?v=', 'embed/');
-                else if (game.youtube.includes('youtu.be/')) embedUrl = game.youtube.replace('youtu.be/', 'www.youtube.com/embed/');
+                if (game.youtube.includes('watch?v=')) { embedUrl = game.youtube.replace('watch?v=', 'embed/'); }
+                else if (game.youtube.includes('youtu.be/')) { embedUrl = game.youtube.replace('youtu.be/', 'www.youtube.com/embed/'); }
                 ytIframe.src = embedUrl;
                 videoContainer.classList.remove('hidden');
             } else {
                 ytIframe.src = '';
                 videoContainer.classList.add('hidden');
-                addGameHistoryEntry();
             }
 
             const catsList = game.categories || [game.category].filter(Boolean);
@@ -1327,7 +1486,9 @@
                 </div>
             `).join('');
 
-            document.getElementById('modal-add-cart').onclick = (e) => { addToCart(game.id, e); };
+            document.getElementById('modal-add-cart').onclick = (e) => {
+                addToCart(game.id, e);
+            };
 
             document.getElementById('details-modal').classList.remove('hidden');
             document.body.classList.add('modal-active');
@@ -1336,17 +1497,17 @@
         window.openLightbox = function(index) {
             currentLightboxIndex = index;
             updateLightboxImage();
-            history.pushState({ view: 'lightbox', modal: 'image', platform: selectedPlatform, category: selectedCategory, page: currentPage }, '', '#image');
+            history.pushState({ modal: 'image', page: currentPage }, '', '#image');
             document.getElementById('lightbox-modal').classList.remove('hidden');
         };
 
         window.addEventListener('popstate', (event) => {
             const lightboxModal = document.getElementById('lightbox-modal');
             const detailsModal = document.getElementById('details-modal');
-            const cartModal = document.getElementById('cart-modal');
             const searchInput = document.getElementById('search-input');
             const state = event.state || {};
 
+            // Preserve the existing one-Back close behavior for the game/video modal.
             if (lightboxModal && !lightboxModal.classList.contains('hidden')) {
                 lightboxModal.classList.add('hidden');
                 return;
@@ -1354,44 +1515,91 @@
 
             if (detailsModal && !detailsModal.classList.contains('hidden')) {
                 const iframe = document.getElementById('modal-yt-iframe');
-                if (iframe) { iframe.onload = null; iframe.src = ''; }
+                if (iframe) {
+                    iframe.onload = null;
+                    iframe.src = '';
+                }
                 detailsModal.classList.add('hidden');
                 document.body.classList.remove('modal-active');
+
+                // V2 adds one extra guard state after a YouTube iframe loads. When
+                // Back lands on the modal state (rather than the listing state),
+                // remove that now-obsolete modal entry automatically. This keeps
+                // the next user Back on the real category/platform screen.
+                if (state.modal === 'game') {
+                    history.back();
+                }
                 return;
             }
 
-            if (cartModal && !cartModal.classList.contains('hidden')) {
-                cartModal.classList.add('hidden');
-                return;
-            }
-
-            if (typeof state.platform === 'string') applyPlatformFilter(state.platform);
-            else applyPlatformFilter('الكل');
-
-            if (state.view === 'categories' || state.dropdownOpen) {
-                if (typeof state.category === 'string') selectedCategory = state.category;
+            // Restore the exact category/platform screen stored at this history step.
+            // These branches only handle category/platform navigation; pagination logic
+            // below remains as it was in the stable V2 file.
+            if (state.view === 'category-picker' || state.view === 'category-list' ||
+                state.view === 'platform-list' || state.view === 'catalog-home') {
+                applyPlatformFilter(state.platform || 'الكل');
+                selectedCategory = state.category || 'الكل';
                 currentPage = typeof state.page === 'number' ? state.page : 1;
+
+                if (isSearchingActive && searchInput && searchInput.value.trim() !== '') {
+                    searchInput.value = '';
+                    isSearchingActive = false;
+                    togglePlaceholderVisibility();
+                }
+
                 renderCategoriesBar();
                 filterAndRender();
-                showCategoriesDropdown();
+
+                if (state.view === 'category-picker') showCategoriesDropdown();
+                else hideCategoriesDropdown();
+
+                const gamesAnchor = document.getElementById('games-anchor');
+                if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
                 return;
             }
 
-            hideCategoriesDropdown();
-            if (typeof state.category === 'string') selectedCategory = state.category;
-            if (typeof state.page === 'number') currentPage = state.page;
-            else currentPage = 1;
+            const categoriesMenu = document.getElementById('categories-dropdown-menu');
+            if (categoriesMenu && !categoriesMenu.classList.contains('hidden')) {
+                hideCategoriesDropdown();
+                return;
+            }
 
             if (isSearchingActive && searchInput && searchInput.value.trim() !== '') {
                 searchInput.value = '';
                 isSearchingActive = false;
                 togglePlaceholderVisibility();
+                filterAndRender();
+                return;
             }
 
-            renderCategoriesBar();
-            filterAndRender();
-            const gamesAnchor = document.getElementById('games-anchor');
-            if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
+            // Existing page-history fallback is intentionally retained for the next update.
+            if (event.state && typeof event.state.page === 'number') {
+                if (currentPage !== event.state.page) {
+                    currentPage = event.state.page;
+                    filterAndRender();
+                    const gamesAnchor = document.getElementById('games-anchor');
+                    if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
+                }
+                return;
+            }
+
+            if (currentPage > 1) {
+                currentPage = 1;
+                filterAndRender();
+                const gamesAnchor = document.getElementById('games-anchor');
+                if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
+                return;
+            }
+
+            if (selectedCategory !== "الكل") {
+                selectedCategory = 'الكل';
+                renderCategoriesBar();
+                filterAndRender();
+            } else if (selectedPlatform !== 'الكل') {
+                applyPlatformFilter('الكل');
+                renderCategoriesBar();
+                filterAndRender();
+            }
         });
 
         window.updateLightboxImage = function() {
@@ -1423,16 +1631,25 @@
             const paginationContainer = document.getElementById('pagination-container');
 
             let filtered = allGames.filter(g => {
-                const normalizeSearchText = (value) => String(value || '').normalize('NFKC').toLocaleLowerCase().replace(/[\u0640\u064B-\u065F\u0670]/g, '').trim();
+                const normalizeSearchText = (value) => String(value || '')
+                    .normalize('NFKC')
+                    .toLocaleLowerCase()
+                    .replace(/[\u0640\u064B-\u065F\u0670]/g, '')
+                    .trim();
                 const titleNormalized = normalizeSearchText(g.title);
                 const queryNormalized = normalizeSearchText(rawSearch);
                 const matchSearch = !queryNormalized || titleNormalized.startsWith(queryNormalized);
                 
                 let matchPlat = true;
-                if (selectedPlatform === "الكل") matchPlat = true;
-                else if (selectedPlatform === "الريترو للـ PS4") matchPlat = (g.platform === "الريترو للـ PS4");
-                else if (selectedPlatform === "PS4") matchPlat = (g.platform === "PS4");
-                else matchPlat = (g.platform && g.platform.includes(selectedPlatform));
+                if (selectedPlatform === "الكل") {
+                    matchPlat = true;
+                } else if (selectedPlatform === "الريترو للـ PS4") {
+                    matchPlat = (g.platform === "الريترو للـ PS4");
+                } else if (selectedPlatform === "PS4") {
+                    matchPlat = (g.platform === "PS4");
+                } else {
+                    matchPlat = (g.platform && g.platform.includes(selectedPlatform));
+                }
 
                 let matchCat = isGameMatchingCategory(g, selectedCategory);
                 return matchSearch && matchPlat && matchCat;
@@ -1440,9 +1657,13 @@
 
             renderCategoriesBar();
 
-            if (currentSort === 'newest') filtered.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-            else if (currentSort === 'popular') filtered.sort((a, b) => (b.views || 0) - (a.views || 0));
-            else if (currentSort === 'alpha') filtered.sort((a, b) => a.title.localeCompare(b.title, 'ar'));
+            if (currentSort === 'newest') {
+                filtered.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+            } else if (currentSort === 'popular') {
+                filtered.sort((a, b) => (b.views || 0) - (a.views || 0));
+            } else if (currentSort === 'alpha') {
+                filtered.sort((a, b) => a.title.localeCompare(b.title, 'ar'));
+            }
 
             if (filtered.length === 0) {
                 if (allGames.length === 0) {
@@ -1453,18 +1674,32 @@
                                 <i class="fa-solid fa-triangle-exclamation"></i>
                             </div>
                             <div class="space-y-1">
-                                <h3 class="text-cyan-300 font-black text-sm sm:text-base">${hasReceivedGamesSnapshot ? 'لا توجد ألعاب مضافة حالياً' : 'جارٍ تجهيز قائمة الألعاب...'}</h3>
+                                <h3 class="text-cyan-300 font-black text-sm sm:text-base">${hasReceivedGamesSnapshot ? 'لا توجد ألعاب مضافة حالياً' : (window.__madinaShowRetryState ? 'تعذر تحميل الألعاب حالياً' : 'جارٍ تجهيز قائمة الألعاب...')}</h3>
+                                <p class="text-slate-400 text-xs leading-relaxed max-w-sm">${hasReceivedGamesSnapshot ? 'ستظهر الألعاب هنا عند إضافتها إلى المتجر.' : (window.__madinaShowRetryState ? 'قد يكون اتصال الإنترنت ضعيفاً. تحقق من الاتصال ثم حدّث الصفحة لإعادة المحاولة.' : 'انتظر قليلاً، ستظهر الألعاب فور اكتمال التحميل.')}</p>
+                                ${(!hasReceivedGamesSnapshot && window.__madinaShowRetryState) ? '<button onclick="reloadStoreData()" class="mt-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-5 py-2.5 rounded-xl text-xs font-black transition shadow-lg"> <i class="fa-solid fa-rotate-left ml-1"></i> تحديث الصفحة </button>' : ''}
                             </div>
                         </div>
                     `;
                 } else if (rawSearch.length > 0) {
                     grid.className = "w-full";
                     const waMessage = encodeURIComponent(`السلام عليكم، أود الاستفسار عن توفر لعبة (${rawSearch}) في متجركم.`);
+                    const logoSrc = globalStoreLogo || '';
+                    const iconDisplayHtml = logoSrc 
+                        ? `<img src="${logoSrc}" class="w-full h-full object-cover rounded-[14px]">`
+                        : `<i class="fa-solid fa-gamepad text-cyan-300 text-2xl"></i>`;
+
                     grid.innerHTML = `
                         <div class="col-span-full flex flex-col items-center justify-center p-8 my-4 rounded-2xl border border-cyan-500/40 bg-[#0b0f19] shadow-[0_0_25px_rgba(6,182,212,0.2)] text-center space-y-4 w-full">
+                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-400 via-blue-600 to-purple-700 p-0.5 shadow-lg shadow-cyan-500/30 flex items-center justify-center overflow-hidden animate-bounce">
+                                <div class="w-full h-full bg-[#0b0f19] rounded-[14px] flex items-center justify-center overflow-hidden">
+                                    ${iconDisplayHtml}
+                                </div>
+                            </div>
                             <div class="space-y-1.5 max-w-md">
                                 <h3 class="text-cyan-300 font-black text-base sm:text-lg">عذراً، اللعبة <span class="text-yellow-400 font-black">(${rawSearch})</span> غير متوفرة حالياً! 🎮</h3>
-                                <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">تواصل معنا عبر واتساب لطلبها وسنوفّرها لك فوراً.</p>
+                                <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+                                    تواصل معنا عبر واتساب لطلبها وسنوفّرها لك فوراً بأفضل سعر.
+                                </p>
                             </div>
                             <a href="https://wa.me/9647858858844?text=${waMessage}" target="_blank" class="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 px-6 py-3 rounded-xl font-black text-xs sm:text-sm transition shadow-[0_0_20px_rgba(16,185,129,0.4)]">
                                 <i class="fa-brands fa-whatsapp text-lg"></i> اطلب اللعبة عبر واتساب الآن
@@ -1475,7 +1710,13 @@
                     grid.className = "w-full";
                     grid.innerHTML = `
                         <div class="col-span-full flex flex-col items-center justify-center p-8 my-4 rounded-2xl border border-slate-800 bg-[#0b0f19] text-center space-y-3 w-full">
-                            <h3 class="text-cyan-300 font-black text-sm sm:text-base">لا توجد ألعاب مضافة في هذا القسم حالياً</h3>
+                            <div class="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-400/30 flex items-center justify-center text-cyan-400 text-xl">
+                                <i class="fa-solid fa-gamepad"></i>
+                            </div>
+                            <div class="space-y-1">
+                                <h3 class="text-cyan-300 font-black text-sm sm:text-base">لا توجد ألعاب مضافة في هذا القسم حالياً</h3>
+                                <p class="text-slate-400 text-xs leading-relaxed">قريباً سيتم إضافة ألعاب مميزة لهذا التصنيف، ترقبونا!</p>
+                            </div>
                         </div>
                     `;
                 }
@@ -1485,16 +1726,19 @@
             }
 
             grid.className = "games-grid-layout";
+
             const totalPages = Math.ceil(filtered.length / gamesPerPage);
             if (currentPage > totalPages) currentPage = totalPages;
             if (currentPage < 1) currentPage = 1;
 
             const startIndex = (currentPage - 1) * gamesPerPage;
-            const paginatedGames = filtered.slice(startIndex, startIndex + gamesPerPage);
+            const endIndex = startIndex + gamesPerPage;
+            const paginatedGames = filtered.slice(startIndex, endIndex);
 
             grid.innerHTML = paginatedGames.map(game => {
                 const coverImg = game.coverImage || (game.images && game.images[0]) || game.image || 'https://via.placeholder.com/400x250';
                 const displayCat = game.category || (game.categories && game.categories[0]) || '';
+                
                 const isInCart = cart.some(item => item.id === game.id);
                 const cardBorderClass = isInCart ? "border-2 border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.35)] bg-[#0b0f19]" : "border border-slate-800/90 bg-[#0b0f19]";
                 
@@ -1510,9 +1754,9 @@
 
                 let arabicBadgeStyle = "text-slate-400";
                 if (game.arabic) {
-                    if (game.arabic.includes('دبلجة')) arabicBadgeStyle = "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-md font-bold";
-                    else if (game.arabic.includes('ترجمة')) arabicBadgeStyle = "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 px-2 py-0.5 rounded-md font-bold";
-                    else arabicBadgeStyle = "bg-rose-500/10 text-rose-300/80 border border-rose-500/20 px-2 py-0.5 rounded-md";
+                    if (game.arabic.includes('دبلجة')) { arabicBadgeStyle = "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-md font-bold shadow-[0_0_8px_rgba(16,185,129,0.2)]"; }
+                    else if (game.arabic.includes('ترجمة')) { arabicBadgeStyle = "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 px-2 py-0.5 rounded-md font-bold shadow-[0_0_8px_rgba(6,182,212,0.2)]"; }
+                    else { arabicBadgeStyle = "bg-rose-500/10 text-rose-300/80 border border-rose-500/20 px-2 py-0.5 rounded-md"; }
                 }
 
                 const adminViewsBadgeHtml = isAdminLoggedIn ? `
@@ -1541,11 +1785,17 @@
                             </div>
 
                             <div class="pt-1.5 border-t border-slate-800/80 flex items-center justify-between gap-1">
-                                <span class="text-[10px] truncate ${arabicBadgeStyle}">${game.arabic || ''}</span>
+                                <span class="text-[10px] truncate ${arabicBadgeStyle}">
+                                    ${game.arabic || ''}
+                                </span>
                                 ${isAdminLoggedIn ? `
                                     <div class="flex gap-1">
-                                        <button onclick="editGame('${game.id}')" class="text-cyan-400 hover:text-cyan-300 text-xs px-1.5 py-0.5 bg-cyan-500/10 rounded" title="تعديل"><i class="fa-solid fa-pen"></i></button>
-                                        <button onclick="deleteGame('${game.id}')" class="text-red-400 hover:text-red-300 text-xs px-1.5 py-0.5 bg-red-500/10 rounded" title="حذف"><i class="fa-solid fa-trash"></i></button>
+                                        <button onclick="editGame('${game.id}')" class="text-cyan-400 hover:text-cyan-300 text-xs px-1.5 py-0.5 bg-cyan-500/10 rounded" title="تعديل وتحديث البيانات">
+                                            <i class="fa-solid fa-pen"></i>
+                                        </button>
+                                        <button onclick="deleteGame('${game.id}')" class="text-red-400 hover:text-red-300 text-xs px-1.5 py-0.5 bg-red-500/10 rounded" title="حذف اللعبة نهائياً">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
                                     </div>
                                 ` : ''}
                             </div>
@@ -1556,15 +1806,23 @@
 
             if (totalPages > 1) {
                 let pagesHtml = '';
-                if (currentPage > 1) pagesHtml += `<button onclick="changePage(${currentPage - 1})" class="w-10 h-10 rounded-2xl bg-[#0b0f19] border border-cyan-500/30 text-cyan-400 text-xs flex items-center justify-center shadow-lg"><i class="fa-solid fa-chevron-right"></i></button>`;
+                if (currentPage > 1) {
+                    pagesHtml += `<button onclick="changePage(${currentPage - 1})" class="w-10 h-10 rounded-2xl bg-[#0b0f19] border border-cyan-500/30 text-cyan-400 hover:border-cyan-400 text-xs flex items-center justify-center transition shadow-lg"><i class="fa-solid fa-chevron-right"></i></button>`;
+                }
                 for (let i = 1; i <= totalPages; i++) {
                     if (i <= 3 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
                         const isActive = i === currentPage;
-                        const btnClass = isActive ? "w-10 h-10 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 font-black shadow-lg scale-105 flex items-center justify-center text-xs" : "w-10 h-10 rounded-2xl bg-[#0b0f19] border border-slate-800 text-slate-300 font-bold flex items-center justify-center text-xs";
+                        const btnClass = isActive 
+                            ? "w-10 h-10 rounded-2xl bg-gradient-to-br from-cyan-400 via-sky-500 to-blue-600 text-slate-950 font-black shadow-[0_0_20px_rgba(6,182,212,0.6)] scale-105 flex items-center justify-center text-xs transition" 
+                            : "w-10 h-10 rounded-2xl bg-[#0b0f19] border border-slate-800 text-slate-300 hover:border-cyan-400 font-bold flex items-center justify-center text-xs transition shadow";
                         pagesHtml += `<button onclick="changePage(${i})" class="${btnClass}">${i}</button>`;
+                    } else if (i === 4 && totalPages > 4) {
+                        pagesHtml += `<span class="text-cyan-400 font-bold text-sm px-1.5 flex items-center">...</span>`;
                     }
                 }
-                if (currentPage < totalPages) pagesHtml += `<button onclick="changePage(${currentPage + 1})" class="w-10 h-10 rounded-2xl bg-[#0b0f19] border border-cyan-500/30 text-cyan-400 text-xs flex items-center justify-center shadow-lg"><i class="fa-solid fa-chevron-left"></i></button>`;
+                if (currentPage < totalPages) {
+                    pagesHtml += `<button onclick="changePage(${currentPage + 1})" class="w-10 h-10 rounded-2xl bg-[#0b0f19] border border-cyan-500/30 text-cyan-400 hover:border-cyan-400 text-xs flex items-center justify-center transition shadow-lg"><i class="fa-solid fa-chevron-left"></i></button>`;
+                }
                 paginationContainer.innerHTML = pagesHtml;
             } else {
                 paginationContainer.innerHTML = '';
@@ -1573,10 +1831,24 @@
         };
 
         async function initStore() {
-            history.replaceState({ view: 'listing', platform: 'الكل', category: 'الكل', page: 1 }, '', window.location.pathname + window.location.search);
+            history.replaceState(
+                makeCatalogState('catalog-home', 'الكل', 'الكل', 1),
+                '',
+                window.location.pathname + window.location.search
+            );
+
+            // Paint the previous visit's logo and games first; never wait for Firebase to show the shop.
             restoreCachedLogo();
             restoreCachedGames();
-            try { initRealtimeGamesListener(); } catch (error) { showNetworkErrorState(); }
+
+            try {
+                initRealtimeGamesListener();
+            } catch (error) {
+                console.warn("تعذر بدء مزامنة الألعاب حالياً:", error);
+                showNetworkErrorState();
+            }
+
+            // Fetch the cloud logo in parallel with games, not before them.
             loadStoreSettings();
         }
 
@@ -1587,15 +1859,18 @@
                         const data = docSnap.data();
                         if (data.logoUrl) applyStoreLogo(data.logoUrl, true);
                     }
+                    // Wait for Firebase's server snapshot, not only a device's local cache.
                     if (!docSnap.metadata?.fromCache) {
                         hasReceivedSettingsResponse = true;
                         maybeCompleteSecurityCheck();
                     }
-                }, () => {
+                }, (error) => {
+                    console.warn("تعذر تحديث إعدادات المتجر من السحابة:", error);
                     hasReceivedSettingsResponse = true;
                     maybeCompleteSecurityCheck();
                 });
             } catch (error) {
+                console.warn("تعذر بدء مزامنة إعدادات المتجر:", error);
                 hasReceivedSettingsResponse = true;
                 maybeCompleteSecurityCheck();
             }
@@ -1605,35 +1880,51 @@
             const gamesRef = collection(db, "games");
             onSnapshot(gamesRef, { includeMetadataChanges: true }, (snapshot) => {
                 const newGamesList = [];
-                snapshot.forEach((docSnap) => { newGamesList.push({ id: docSnap.id, ...docSnap.data() }); });
+                snapshot.forEach((docSnap) => {
+                    newGamesList.push({ id: docSnap.id, ...docSnap.data() });
+                });
+
+                // Do not treat a local-cache snapshot as a confirmed Firebase connection.
                 hasReceivedGamesSnapshot = !snapshot.metadata?.fromCache;
+                // Do not replace a useful local cache with a temporary empty cache-only snapshot.
                 const temporaryEmptyCache = snapshot.metadata?.fromCache && snapshot.empty && allGames.length > 0;
                 if (!temporaryEmptyCache) {
                     allGames = newGamesList;
                     saveCachedGames(allGames);
                 }
+
                 renderCurrentGames();
                 maybeCompleteSecurityCheck();
-            }, () => { showNetworkErrorState(); });
+            }, (error) => {
+                console.warn("تعذرت مزامنة الألعاب مؤقتاً؛ سيبقى المحتوى المحفوظ ظاهراً:", error);
+                showNetworkErrorState();
+            });
         }
 
         window.uploadAndSaveLogo = function() {
-            if (!isAdminLoggedIn) return;
+            if (!isAdminLoggedIn) { showToast("⚠️ غير مسموح لك بذلك!"); return; }
             const fileInput = document.getElementById('logo-file-input');
-            if (!fileInput.files || fileInput.files.length === 0) return;
+            if (!fileInput.files || fileInput.files.length === 0) {
+                showToast("يرجى اختيار صورة أولاً!");
+                return;
+            }
             const file = fileInput.files[0];
             const reader = new FileReader();
             reader.onload = async function(e) {
                 const base64String = e.target.result;
-                await setDoc(doc(db, "settings", "general"), { logoUrl: base64String }, { merge: true });
-                applyStoreLogo(base64String, true);
-                showToast("تم تحديث الشعار بنجاح 🌟");
+                try {
+                    await setDoc(doc(db, "settings", "general"), { logoUrl: base64String }, { merge: true });
+                    applyStoreLogo(base64String, true);
+                    showToast("تم حفظ وتحديث شعار المتجر بنجاح 🌟");
+                } catch (error) {
+                    showToast("خطأ أثناء حفظ الشعار");
+                }
             };
             reader.readAsDataURL(file);
         };
 
         window.addNewGame = async function() {
-            if (!isAdminLoggedIn) return;
+            if (!isAdminLoggedIn) { showToast("⚠️ غير مسموح لك بإضافة ألعاب!"); return; }
             const saveBtn = document.getElementById('save-game-btn');
             const editingId = document.getElementById('editing-game-id').value;
             const title = document.getElementById('game-title').value.trim();
@@ -1646,36 +1937,96 @@
             const coverImage = document.getElementById('game-cover-url').value.trim();
             const youtube = document.getElementById('game-youtube').value.trim();
             const mainCategory = document.getElementById('game-main-category').value;
-            const selectedCats = Array.from(document.querySelectorAll('input[name="game-cat-checkbox"]:checked')).map(cb => cb.value);
-            const rawImages = document.getElementById('game-images-box').value.split('\n').map(l => l.trim()).filter(l => l.length > 0);
 
-            if (!title || !platform || selectedCats.length === 0 || !size || !year || !director || !arabic || !desc || !coverImage || rawImages.length === 0) {
-                showToast("⚠️ يرجى ملء جميع الحقول المطلوبة!");
+            const selectedCats = Array.from(document.querySelectorAll('input[name="game-cat-checkbox"]:checked'))
+                .map(cb => cb.value);
+
+            const rawImages = document.getElementById('game-images-box').value
+                .split('\n')
+                .map(line => line.trim())
+                .filter(line => line.length > 0);
+
+            if (!title) { showToast("⚠️ يرجى كتابة اسم اللعبة أولاً!"); return; }
+            if (!platform) { showToast("⚠️ يرجى اختيار المنصة (PS4 / PS5 / الريترو) أولاً!"); return; }
+            if (selectedCats.length === 0) { showToast("⚠️ يرجى اختيار صنف واحد على الأقل!"); return; }
+            if (!size) { showToast("⚠️ يرجى إدخال حجم اللعبة (GB)!"); return; }
+            if (!year) { showToast("⚠️ يرجى إدخال سنة الإصدار!"); return; }
+            if (!director) { showToast("⚠️ يرجى إدخال اسم المخرج!"); return; }
+            if (!arabic) { showToast("⚠️ يرجى اختيار حالة اللغة العربية للعبة!"); return; }
+            if (!desc) { showToast("⚠️ يرجى كتابة نبذة مختصرة عن اللعبة!"); return; }
+            if (!coverImage) { showToast("⚠️ يرجى إدخال رابط غلاف اللعبة الرئيسي!"); return; }
+            if (rawImages.length === 0) { showToast("⚠️ يرجى إضافة رابط واحد على الأقل في لقطات الشاشة!"); return; }
+
+            const normalizedNewTitle = title.toLowerCase().replace(/\s+/g, '');
+            const existingGame = allGames.find(g => {
+                if (editingId && g.id === editingId) return false;
+                const normalizedExisting = (g.title || '').toLowerCase().replace(/\s+/g, '');
+                return normalizedExisting === normalizedNewTitle;
+            });
+
+            if (existingGame) {
+                showToast(`⚠️ تنبيه: اللعبة "${existingGame.title}" موجودة مسبقاً في المتجر!`);
                 return;
             }
 
             saveBtn.disabled = true;
-            const gameData = { title, platform, categories: selectedCats, category: mainCategory || selectedCats[0], size, year, director, arabic, desc, coverImage, images: rawImages, youtube };
+            saveBtn.innerText = editingId ? "💾 جاري حفظ التعديلات..." : "🚀 جاري نشر اللعبة...";
 
-            if (editingId) {
-                await updateDoc(doc(db, "games", editingId), gameData);
-                showToast("تم تحديث اللعبة بنجاح 💾");
-                resetAdminForm();
-            } else {
-                gameData.createdAt = new Date();
-                gameData.views = 0;
-                await addDoc(collection(db, "games"), gameData);
-                showToast("🚀 تمت إضافة اللعبة بنجاح!");
-                resetAdminForm();
+            const gameData = {
+                title,
+                platform,
+                categories: selectedCats,
+                category: mainCategory || selectedCats[0],
+                size,
+                year,
+                director,
+                arabic,
+                desc,
+                coverImage: coverImage,
+                images: rawImages,
+                youtube
+            };
+
+            try {
+                if (editingId) {
+                    await updateDoc(doc(db, "games", editingId), gameData);
+                    showToast("تم تحديث وحفظ بيانات اللعبة بنجاح 💾");
+                    resetAdminForm();
+                } else {
+                    gameData.createdAt = new Date();
+                    gameData.views = 0;
+                    await addDoc(collection(db, "games"), gameData);
+                    showToast("🚀 تمت عملية نشر اللعبة بنجاح!");
+                    document.getElementById('game-title').value = "";
+                    document.getElementById('game-platform').selectedIndex = 0;
+                    document.getElementById('game-size').value = "";
+                    document.getElementById('game-year').value = "";
+                    document.getElementById('game-director').value = "";
+                    document.getElementById('game-arabic').selectedIndex = 0;
+                    document.getElementById('game-desc').value = "";
+                    document.getElementById('game-cover-url').value = "";
+                    document.getElementById('game-images-box').value = "";
+                    document.getElementById('game-youtube').value = "";
+                    document.querySelectorAll('input[name="game-cat-checkbox"]').forEach(cb => cb.checked = false);
+                    renderAdminCheckboxes();
+                }
+                
+                document.getElementById('admin-panel').classList.add('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } catch (error) {
+                console.error("خطأ النشر:", error);
+                showToast("حدث خطأ في الاتصال، حاول مرة أخرى.");
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerText = "🚀 نشر اللعبة رسمياً";
             }
-            document.getElementById('admin-panel').classList.add('hidden');
-            saveBtn.disabled = false;
         };
 
         window.editGame = function(gameId) {
             if (!isAdminLoggedIn) return;
             const game = allGames.find(g => g.id === gameId);
             if (!game) return;
+
             document.getElementById('editing-game-id').value = game.id;
             document.getElementById('game-title').value = game.title || '';
             document.getElementById('game-platform').value = game.platform || '';
@@ -1687,15 +2038,22 @@
             document.getElementById('game-cover-url').value = game.coverImage || game.image || '';
             document.getElementById('game-images-box').value = (game.images || []).join('\n');
             document.getElementById('game-youtube').value = game.youtube || '';
+
             const gameCats = game.categories || [game.category].filter(Boolean);
-            document.querySelectorAll('input[name="game-cat-checkbox"]').forEach(cb => { cb.checked = gameCats.includes(cb.value); });
+            document.querySelectorAll('input[name="game-cat-checkbox"]').forEach(cb => {
+                cb.checked = gameCats.includes(cb.value);
+            });
+
             updateMainCategoryDropdown();
             document.getElementById('game-main-category').value = game.category || gameCats[0] || '';
-            document.getElementById('admin-form-title').innerText = "تعديل اللعبة:";
+
+            document.getElementById('admin-form-title').innerText = "تعديل وتحديث بيانات اللعبة:";
             document.getElementById('save-game-btn').innerText = "💾 حفظ التعديلات";
             document.getElementById('cancel-edit-btn').classList.remove('hidden');
-            document.getElementById('admin-panel').classList.remove('hidden');
-            document.getElementById('admin-panel').scrollIntoView({ behavior: 'smooth' });
+
+            const panel = document.getElementById('admin-panel');
+            panel.classList.remove('hidden');
+            panel.scrollIntoView({ behavior: 'smooth' });
         };
 
         window.resetAdminForm = function() {
@@ -1712,64 +2070,101 @@
             document.getElementById('game-youtube').value = "";
             document.querySelectorAll('input[name="game-cat-checkbox"]').forEach(cb => cb.checked = false);
             renderAdminCheckboxes();
-            document.getElementById('admin-form-title').innerText = "إضافة لعبة جديدة:";
+
+            document.getElementById('admin-form-title').innerText = "إضافة لعبة جديدة (جميع الحقول مطلوبة):";
             document.getElementById('save-game-btn').innerText = "🚀 نشر اللعبة رسمياً";
             document.getElementById('cancel-edit-btn').classList.add('hidden');
         };
 
         window.deleteGame = async function(gameId) {
-            if (!isAdminLoggedIn) return;
+            if (!isAdminLoggedIn) { showToast("⚠️ غير مسموح لك بالحذف!"); return; }
             if (confirm("هل أنت متأكد من حذف هذه اللعبة نهائياً؟")) {
-                await deleteDoc(doc(db, "games", gameId));
-                showToast("تم الحذف بنجاح 🗑️");
+                try {
+                    await deleteDoc(doc(db, "games", gameId));
+                    showToast("تم حذف اللعبة بنجاح 🗑️");
+                } catch (error) {
+                    showToast("خطأ أثناء الحذف");
+                }
             }
         };
 
         window.loginAdmin = async function() {
             const email = document.getElementById('admin-email').value.trim();
             const password = document.getElementById('admin-password').value.trim();
-            if (!email || !password) return;
+            if (!email || !password) {
+                showToast("⚠️ يرجى إدخال مفتاح الهوية والرمز الأمني!");
+                return;
+            }
             try {
                 await signInWithEmailAndPassword(auth, email, password);
-                showToast("تم تسجيل الدخول بنجاح 👑");
+                showToast("تم تسجيل الدخول بنجاح يا أسطورة! 👑");
             } catch (error) {
-                showToast("فشل التحقق من البيانات.");
+                showToast("فشل التحقق: تأكد من صحة البيانات المدخلة.");
             }
         };
 
-        window.logoutAdmin = async function() { await signOut(auth); showToast("تسجيل خروج ناجح."); };
+        window.logoutAdmin = async function() {
+            await signOut(auth);
+            showToast("تسجيل خروج ناجح.");
+        };
 
         window.toggleAdminPanel = function() {
             const panel = document.getElementById('admin-panel');
+            const loginBox = document.getElementById('admin-login-box');
+            const dashboard = document.getElementById('admin-dashboard');
+
             if (panel) {
                 panel.classList.toggle('hidden');
-                if (!panel.classList.contains('hidden')) panel.scrollIntoView({ behavior: 'smooth' });
+                if (!panel.classList.contains('hidden')) {
+                    panel.scrollIntoView({ behavior: 'smooth' });
+                    if (!isAdminLoggedIn) {
+                        if (loginBox) loginBox.classList.remove('hidden');
+                        if (dashboard) dashboard.classList.add('hidden');
+                    } else {
+                        if (loginBox) loginBox.classList.add('hidden');
+                        if (dashboard) dashboard.classList.remove('hidden');
+                    }
+                }
             }
         };
 
         onAuthStateChanged(auth, (user) => {
-            isAdminLoggedIn = !!user;
             const loginBox = document.getElementById('admin-login-box');
             const dashboard = document.getElementById('admin-dashboard');
+            const panel = document.getElementById('admin-panel');
+            
             if (user) {
+                isAdminLoggedIn = true;
                 if (loginBox) loginBox.classList.add('hidden');
                 if (dashboard) dashboard.classList.remove('hidden');
             } else {
-                if (loginBox) loginBox.classList.remove('hidden');
+                isAdminLoggedIn = false;
+                if (panel && !panel.classList.contains('hidden')) {
+                    if (loginBox) loginBox.classList.remove('hidden');
+                }
                 if (dashboard) dashboard.classList.add('hidden');
                 resetAdminForm();
             }
             filterAndRender();
         });
 
-        let clickCount = 0, clickTimer = null;
+        let clickCount = 0;
+        let clickTimer = null;
         const secretTrigger = document.getElementById('secret-admin-trigger');
         if (secretTrigger) {
             secretTrigger.addEventListener('click', () => {
                 clickCount++;
                 if (clickTimer) clearTimeout(clickTimer);
-                clickTimer = setTimeout(() => { clickCount = 0; }, 600);
-                if (clickCount >= 3) { toggleAdminPanel(); clickCount = 0; }
+                
+                clickTimer = setTimeout(() => {
+                    clickCount = 0;
+                }, 600);
+
+                if (clickCount >= 3) {
+                    toggleAdminPanel();
+                    clickCount = 0;
+                    if (clickTimer) clearTimeout(clickTimer);
+                }
             });
         }
 
