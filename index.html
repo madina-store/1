@@ -161,6 +161,9 @@
             if (title) title.textContent = 'تعذر تحميل الألعاب حالياً';
             if (subtitle) subtitle.textContent = 'تحقق من اتصال الإنترنت ثم أعد المحاولة';
             window.__madinaShowRetryState = true;
+            if (typeof window.filterAndRender === 'function') window.filterAndRender();
+            // لا نترك شاشة التحميل تحجب المتجر؛ نعرض النسخة المحلية إن وجدت
+            // ونواصل محاولة الاتصال بالسحابة دون إجبار الزبون على تحديث الصفحة.
             setTimeout(() => {
                 if (overlay) {
                     overlay.classList.add('is-closing');
@@ -169,6 +172,18 @@
                         document.body.classList.remove('security-checking');
                         if (typeof window.filterAndRender === 'function') window.filterAndRender();
                     }, 480);
+                }
+                if (!hasReceivedGamesSnapshot && !gamesRetryTimer) {
+                    gamesRetryTimer = setTimeout(() => {
+                        gamesRetryTimer = null;
+                        initRealtimeGamesListener();
+                    }, 2500);
+                }
+                if (!hasReceivedSettingsResponse && !settingsRetryTimer) {
+                    settingsRetryTimer = setTimeout(() => {
+                        settingsRetryTimer = null;
+                        loadStoreSettings();
+                    }, 3500);
                 }
             }, 900);
         }, 18000);
@@ -632,7 +647,7 @@
     <!-- سكربت فايربيس والمنطق البرمجي الآمن -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, collection, onSnapshot, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, enableIndexedDbPersistence, collection, onSnapshot, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const firebaseConfig = {
@@ -647,6 +662,12 @@
 
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
+        // احتفظ بنسخة محلية من بيانات Firestore بين الزيارات، حتى تظهر الألعاب
+        // بسرعة عند ضعف الاتصال. فشل التفعيل (مثل فتح الموقع في تبويبات متعددة)
+        // لا يوقف المتجر ولا يمنع الاتصال السحابي.
+        enableIndexedDbPersistence(db).catch((error) => {
+            console.info('Firestore local persistence is unavailable in this tab:', error?.code || error);
+        });
         const auth = getAuth(app);
 
         const ALL_CATEGORIES = [
@@ -711,11 +732,70 @@
         let isStoreLogoReady = true;
         const STORE_LOGO_CACHE_KEY = 'madina_store_logo_v1';
         const GAMES_CACHE_KEY = 'madina_games_cache_v1';
+        let gamesUnsubscribe = null;
+        let settingsUnsubscribe = null;
+        let gamesRetryTimer = null;
+        let settingsRetryTimer = null;
+        let gamesRetryAttempt = 0;
+        let settingsRetryAttempt = 0;
+
+        function isRetryableFirebaseError(error) {
+            const code = String(error?.code || '').toLowerCase();
+            return [
+                'unavailable', 'deadline-exceeded', 'resource-exhausted',
+                'internal', 'unknown', 'cancelled', 'aborted'
+            ].some(part => code.includes(part));
+        }
+
+        function retryDelay(attempt) {
+            return Math.min(30000, 2000 * Math.pow(2, Math.min(attempt, 4)));
+        }
+
+        function scheduleGamesRetry(error) {
+            if (!isRetryableFirebaseError(error) || gamesRetryTimer) return;
+            const delay = retryDelay(gamesRetryAttempt++);
+            gamesRetryTimer = setTimeout(() => {
+                gamesRetryTimer = null;
+                initRealtimeGamesListener();
+            }, delay);
+            console.warn('Firestore games listener will retry:', error?.code || error);
+        }
+
+        function scheduleSettingsRetry(error) {
+            if (!isRetryableFirebaseError(error) || settingsRetryTimer) return;
+            const delay = retryDelay(settingsRetryAttempt++);
+            settingsRetryTimer = setTimeout(() => {
+                settingsRetryTimer = null;
+                loadStoreSettings();
+            }, delay);
+            console.warn('Firestore settings listener will retry:', error?.code || error);
+        }
+
+        window.retryFirebaseConnection = function() {
+            if (gamesRetryTimer) clearTimeout(gamesRetryTimer);
+            if (settingsRetryTimer) clearTimeout(settingsRetryTimer);
+            gamesRetryTimer = null;
+            settingsRetryTimer = null;
+
+            if (gamesUnsubscribe) { gamesUnsubscribe(); gamesUnsubscribe = null; }
+            if (settingsUnsubscribe) { settingsUnsubscribe(); settingsUnsubscribe = null; }
+
+            gamesRetryAttempt = 0;
+            settingsRetryAttempt = 0;
+            window.__madinaShowRetryState = false;
+            showToast('🔄 نحاول الاتصال بقاعدة البيانات...');
+            initRealtimeGamesListener();
+            loadStoreSettings();
+        };
 
         // A brief network change should not cover the shop or force the visitor to refresh.
         window.addEventListener('online', () => {
             const banner = document.getElementById('offline-banner');
             if (banner) banner.classList.add('hidden');
+            // عند رجوع الإنترنت، أعد ربط مستمعي Firebase تلقائياً دون تحديث الصفحة.
+            if (typeof window.retryFirebaseConnection === 'function') {
+                window.retryFirebaseConnection();
+            }
         });
         window.addEventListener('offline', () => {
             const banner = document.getElementById('offline-banner');
@@ -1673,7 +1753,7 @@
                             <div class="space-y-1">
                                 <h3 class="text-cyan-300 font-black text-sm sm:text-base">${hasReceivedGamesSnapshot ? 'لا توجد ألعاب مضافة حالياً' : (window.__madinaShowRetryState ? 'تعذر تحميل الألعاب حالياً' : 'جارٍ تجهيز قائمة الألعاب...')}</h3>
                                 <p class="text-slate-400 text-xs leading-relaxed max-w-sm">${hasReceivedGamesSnapshot ? 'ستظهر الألعاب هنا عند إضافتها إلى المتجر.' : (window.__madinaShowRetryState ? 'قد يكون اتصال الإنترنت ضعيفاً. تحقق من الاتصال ثم حدّث الصفحة لإعادة المحاولة.' : 'انتظر قليلاً، ستظهر الألعاب فور اكتمال التحميل.')}</p>
-                                ${(!hasReceivedGamesSnapshot && window.__madinaShowRetryState) ? '<button onclick="reloadStoreData()" class="mt-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-5 py-2.5 rounded-xl text-xs font-black transition shadow-lg"> <i class="fa-solid fa-rotate-left ml-1"></i> تحديث الصفحة </button>' : ''}
+                                ${(!hasReceivedGamesSnapshot && window.__madinaShowRetryState) ? '<button onclick="retryFirebaseConnection()" class="mt-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-5 py-2.5 rounded-xl text-xs font-black transition shadow-lg"> <i class="fa-solid fa-rotate-left ml-1"></i> إعادة الاتصال بالمتجر </button>' : ''}
                             </div>
                         </div>
                     `;
@@ -1848,45 +1928,73 @@
 
         function loadStoreSettings() {
             try {
-                onSnapshot(doc(db, "settings", "general"), { includeMetadataChanges: true }, (docSnap) => {
+                if (settingsUnsubscribe) {
+                    settingsUnsubscribe();
+                    settingsUnsubscribe = null;
+                }
+                settingsUnsubscribe = onSnapshot(doc(db, "settings", "general"), { includeMetadataChanges: true }, (docSnap) => {
                     if (docSnap.exists()) {
                         const data = docSnap.data();
                         if (data.logoUrl) applyStoreLogo(data.logoUrl, true);
                     }
                     if (!docSnap.metadata?.fromCache) {
                         hasReceivedSettingsResponse = true;
+                        settingsRetryAttempt = 0;
+                        if (settingsRetryTimer) clearTimeout(settingsRetryTimer);
+                        settingsRetryTimer = null;
                         maybeCompleteSecurityCheck();
                     }
                 }, (error) => {
-                    hasReceivedSettingsResponse = true;
+                    console.error('Firestore settings listener error:', error);
                     maybeCompleteSecurityCheck();
+                    scheduleSettingsRetry(error);
                 });
             } catch (error) {
-                hasReceivedSettingsResponse = true;
+                console.error('Firestore settings setup error:', error);
+                scheduleSettingsRetry(error);
                 maybeCompleteSecurityCheck();
             }
         }
 
         function initRealtimeGamesListener() {
-            const gamesRef = collection(db, "games");
-            onSnapshot(gamesRef, { includeMetadataChanges: true }, (snapshot) => {
-                const newGamesList = [];
-                snapshot.forEach((docSnap) => {
-                    newGamesList.push({ id: docSnap.id, ...docSnap.data() });
-                });
-
-                hasReceivedGamesSnapshot = !snapshot.metadata?.fromCache;
-                const temporaryEmptyCache = snapshot.metadata?.fromCache && snapshot.empty && allGames.length > 0;
-                if (!temporaryEmptyCache) {
-                    allGames = newGamesList;
-                    saveCachedGames(allGames);
+            try {
+                if (gamesUnsubscribe) {
+                    gamesUnsubscribe();
+                    gamesUnsubscribe = null;
                 }
+                const gamesRef = collection(db, "games");
+                gamesUnsubscribe = onSnapshot(gamesRef, { includeMetadataChanges: true }, (snapshot) => {
+                    const newGamesList = [];
+                    snapshot.forEach((docSnap) => {
+                        newGamesList.push({ id: docSnap.id, ...docSnap.data() });
+                    });
 
-                renderCurrentGames();
-                maybeCompleteSecurityCheck();
-            }, (error) => {
+                    hasReceivedGamesSnapshot = !snapshot.metadata?.fromCache;
+                    if (hasReceivedGamesSnapshot) {
+                        gamesRetryAttempt = 0;
+                        if (gamesRetryTimer) clearTimeout(gamesRetryTimer);
+                        gamesRetryTimer = null;
+                        window.__madinaShowRetryState = false;
+                    }
+
+                    const temporaryEmptyCache = snapshot.metadata?.fromCache && snapshot.empty && allGames.length > 0;
+                    if (!temporaryEmptyCache) {
+                        allGames = newGamesList;
+                        saveCachedGames(allGames);
+                    }
+
+                    renderCurrentGames();
+                    maybeCompleteSecurityCheck();
+                }, (error) => {
+                    console.error('Firestore games listener error:', error);
+                    showNetworkErrorState();
+                    scheduleGamesRetry(error);
+                });
+            } catch (error) {
+                console.error('Firestore games listener setup error:', error);
                 showNetworkErrorState();
-            });
+                scheduleGamesRetry(error);
+            }
         }
 
         window.uploadAndSaveLogo = function() {
