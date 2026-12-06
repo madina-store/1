@@ -171,23 +171,13 @@
         }, 15000);
     </script>
 
-    <!-- تنبيه انقطاع الإنترنت أو ضعفه -->
-    <div id="offline-banner" class="hidden bg-rose-600 text-white text-xs font-bold text-center py-2.5 px-4 sticky top-0 z-50 flex items-center justify-center gap-3 shadow-lg">
-        <i class="fa-solid fa-triangle-exclamation animate-bounce text-sm"></i>
-        <span>الإنترنت عندك ضعيف أو منقطع حالياً! يرجى التحقق من الشبكة.</span>
-        <button onclick="window.location.reload()" class="bg-black/40 hover:bg-black/60 text-white px-3 py-1 rounded-lg text-[11px] underline font-black transition">تحديث الصفحة</button>
+    <!-- يظهر فقط عند انقطاع الشبكة، ويختفي تلقائياً عند عودتها -->
+    <div id="offline-banner" class="hidden fixed top-0 left-0 right-0 z-[130] bg-rose-700/95 text-white text-xs font-bold text-center py-2.5 px-4 shadow-lg backdrop-blur">
+        <i class="fa-solid fa-wifi-slash ml-1"></i>
+        <span>فقدت الاتصال بالإنترنت. يمكنك متابعة تصفح الألعاب المحمّلة، وسيُستأنف الاتصال تلقائياً عند رجوع الشبكة.</span>
     </div>
 
-    <div id="connection-status-banner" class="hidden fixed bottom-4 left-3 right-3 z-[120] mx-auto max-w-lg rounded-2xl border border-amber-400/70 bg-[#0b0f19]/95 px-4 py-3 text-center text-white shadow-2xl backdrop-blur">
-        <div class="flex items-center justify-center gap-2 text-amber-300 text-sm font-black">
-            <i class="fa-solid fa-triangle-exclamation"></i>
-            <span>الإنترنت ضعيف أو الاتصال تأخر</span>
-        </div>
-        <p class="mt-1 text-[11px] text-slate-300">تحقق من الاتصال ثم حدّث الصفحة لإعادة تحميل الألعاب</p>
-        <button onclick="window.location.reload()" class="mt-2 rounded-xl bg-cyan-400 px-5 py-2 text-xs font-black text-slate-950">
-            <i class="fa-solid fa-rotate-right ml-1"></i> تحديث الصفحة
-        </button>
-    </div>
+    <div id="connection-status-banner" class="hidden"></div>
 
     <!-- الهيدر -->
     <header class="bg-[#070a12]/95 backdrop-blur-md border-b border-slate-900 px-4 py-3 sticky top-0 z-40 w-full">
@@ -741,6 +731,8 @@
         let catalogPageRetryTimer = null;
         let catalogPageRetryAttempt = 0;
         let catalogFreshBuffer = [];
+        let catalogNextCursorDoc = null;
+        let onlineReconnectTimer = null;
         let firstPageIds = [];
         let firstPageSignature = '';
         let firstPageInitialized = false;
@@ -759,7 +751,7 @@
         }
 
         function scheduleGamesRetry(error) {
-            if (!isRetryableFirebaseError(error) || gamesRetryTimer) return;
+            if (!navigator.onLine || !isRetryableFirebaseError(error) || gamesRetryTimer) return;
             const delay = retryDelay(gamesRetryAttempt++);
             gamesRetryTimer = setTimeout(() => {
                 gamesRetryTimer = null;
@@ -769,7 +761,7 @@
         }
 
         function scheduleSettingsRetry(error) {
-            if (!isRetryableFirebaseError(error) || settingsRetryTimer) return;
+            if (!navigator.onLine || !isRetryableFirebaseError(error) || settingsRetryTimer) return;
             const delay = retryDelay(settingsRetryAttempt++);
             settingsRetryTimer = setTimeout(() => {
                 settingsRetryTimer = null;
@@ -785,19 +777,9 @@
         }
 
         function renderCatalogLoadStatus() {
-            const pagination = document.getElementById('pagination-container');
-            if (!pagination) return;
+            // لا نعرض حالة تحميل الصفحات الخلفية بجانب أرقام الترقيم.
             const existing = document.getElementById('catalog-loading-status');
             if (existing) existing.remove();
-            if (catalogLoadingMore || catalogPageLoadFailed) {
-                const status = document.createElement('div');
-                status.id = 'catalog-loading-status';
-                status.className = 'w-full text-center text-[10px] text-cyan-300/80 py-2';
-                status.textContent = catalogPageLoadFailed
-                    ? 'تعذر تحميل بعض الصفحات حالياً. ستتم إعادة المحاولة تلقائياً.'
-                    : 'جارٍ تجهيز بقية صفحات الألعاب بالخلفية...';
-                pagination.appendChild(status);
-            }
         }
 
         function finishCatalogPageLoading(generation) {
@@ -839,9 +821,16 @@
 
         async function loadRemainingGamePages(firstCursor, generation) {
             if (generation !== catalogLoadGeneration) return;
-            let cursorDoc = firstCursor;
+            let cursorDoc = firstCursor || catalogNextCursorDoc;
             catalogLoadingMore = Boolean(cursorDoc);
             catalogPageLoadFailed = false;
+
+            if (!navigator.onLine) {
+                catalogNextCursorDoc = cursorDoc;
+                catalogLoadingMore = false;
+                renderCatalogLoadStatus();
+                return;
+            }
 
             if (!cursorDoc) {
                 finishCatalogPageLoading(generation);
@@ -851,7 +840,8 @@
             renderCatalogLoadStatus();
 
             try {
-                while (cursorDoc && generation === catalogLoadGeneration) {
+                while (cursorDoc && generation === catalogLoadGeneration && navigator.onLine) {
+                    catalogNextCursorDoc = cursorDoc;
                     const nextPageQuery = query(
                         collection(db, 'games'),
                         orderBy('createdAt', 'desc'),
@@ -885,14 +875,27 @@
                     renderCurrentGames();
 
                     cursorDoc = pageSnapshot.docs[pageSnapshot.docs.length - 1];
+                    catalogNextCursorDoc = cursorDoc;
 
                     if (!pageSnapshot.metadata?.fromCache && pageSnapshot.docs.length < FIRESTORE_PAGE_SIZE) {
                         finishCatalogPageLoading(generation);
                         return;
                     }
                 }
+                if (!navigator.onLine && generation === catalogLoadGeneration) {
+                    catalogNextCursorDoc = cursorDoc;
+                    catalogLoadingMore = false;
+                    renderCatalogLoadStatus();
+                }
             } catch (error) {
                 if (generation !== catalogLoadGeneration) return;
+                if (!navigator.onLine) {
+                    catalogNextCursorDoc = cursorDoc;
+                    catalogLoadingMore = false;
+                    catalogPageLoadFailed = false;
+                    renderCatalogLoadStatus();
+                    return;
+                }
                 scheduleCatalogPageRetry(cursorDoc, generation, error);
             }
         }
@@ -926,6 +929,7 @@
             catalogPageLoadFailed = false;
 
             const lastDoc = firstPageDocs.length ? firstPageDocs[firstPageDocs.length - 1] : null;
+            catalogNextCursorDoc = lastDoc;
             if (fromServer && firstPageDocs.length < FIRESTORE_PAGE_SIZE) {
                 catalogFullyLoaded = true;
                 catalogLoadingMore = false;
@@ -942,6 +946,11 @@
         }
 
         window.retryFirebaseConnection = function() {
+            if (!navigator.onLine) {
+                const banner = document.getElementById('offline-banner');
+                if (banner) banner.classList.remove('hidden');
+                return;
+            }
             if (gamesRetryTimer) clearTimeout(gamesRetryTimer);
             if (settingsRetryTimer) clearTimeout(settingsRetryTimer);
             gamesRetryTimer = null;
@@ -962,24 +971,60 @@
             }
             window.__madinaShowRetryState = false;
             const statusBanner = document.getElementById('connection-status-banner');
-            if (statusBanner && !navigator.onLine) statusBanner.classList.remove('hidden');
+            if (statusBanner) statusBanner.classList.add('hidden');
             initRealtimeGamesListener();
             loadStoreSettings();
         };
 
-        // A brief network change should not cover the shop or force the visitor to refresh.
+        // انقطاع الشبكة لا يوقف واجهة المتجر ولا يجبر الزبون على إعادة تحميل الصفحة.
+        window.addEventListener('offline', () => {
+            catalogLoadGeneration++; // يبطل أي طلب خلفي معلّق عند انقطاع الشبكة
+            catalogLoadingMore = false;
+            catalogPageLoadFailed = false;
+
+            if (catalogPageRetryTimer) {
+                clearTimeout(catalogPageRetryTimer);
+                catalogPageRetryTimer = null;
+            }
+            if (gamesRetryTimer) {
+                clearTimeout(gamesRetryTimer);
+                gamesRetryTimer = null;
+            }
+            if (settingsRetryTimer) {
+                clearTimeout(settingsRetryTimer);
+                settingsRetryTimer = null;
+            }
+            if (onlineReconnectTimer) {
+                clearTimeout(onlineReconnectTimer);
+                onlineReconnectTimer = null;
+            }
+
+            const banner = document.getElementById('offline-banner');
+            if (banner) banner.classList.remove('hidden');
+            const oldBanner = document.getElementById('connection-status-banner');
+            if (oldBanner) oldBanner.classList.add('hidden');
+            renderCatalogLoadStatus();
+        });
+
         window.addEventListener('online', () => {
             const banner = document.getElementById('offline-banner');
             if (banner) banner.classList.add('hidden');
-            // عند رجوع الإنترنت، أعد ربط مستمعي Firebase تلقائياً دون تحديث الصفحة.
-            if (typeof window.retryFirebaseConnection === 'function') {
-                window.retryFirebaseConnection();
-            }
+
+            // ننتظر لحظة حتى يستقر اتصال الهاتف، ثم نعيد ربط Firebase تلقائياً.
+            if (onlineReconnectTimer) clearTimeout(onlineReconnectTimer);
+            onlineReconnectTimer = setTimeout(() => {
+                onlineReconnectTimer = null;
+                if (navigator.onLine && typeof window.retryFirebaseConnection === 'function') {
+                    window.retryFirebaseConnection();
+                }
+            }, 1200);
         });
-        window.addEventListener('offline', () => {
-            const banner = document.getElementById('connection-status-banner');
+
+        // يعرض الحالة الصحيحة عند فتح الصفحة والجهاز غير متصل.
+        if (!navigator.onLine) {
+            const banner = document.getElementById('offline-banner');
             if (banner) banner.classList.remove('hidden');
-        });
+        }
 
         const searchItemsList = [
             "ألعاب PS4 🎮",
