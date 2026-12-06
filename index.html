@@ -148,32 +148,27 @@
         </div>
         <h2 id="security-title" class="text-base sm:text-lg font-black text-white tracking-wide">فحص أمان الاتصال</h2>
         <p id="security-subtitle" class="text-xs text-cyan-400/80 mt-1.5 flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-lock text-[10px]"></i> جارٍ التحقق من أمان الاتصال وتجهيز المتجر...
+            <i class="fa-solid fa-lock text-[10px]"></i> جارٍ فحص الاتصال وتحميل أول 8 ألعاب...
         </p>
+        <button id="security-retry-button" onclick="window.location.reload()" class="hidden mt-4 rounded-xl bg-cyan-400 px-6 py-2.5 text-xs font-black text-slate-950 shadow-lg">
+            <i class="fa-solid fa-rotate-right ml-1"></i> تحديث الصفحة
+        </button>
     </div>
     <script>
-        // لا نحجب المتجر بانتظار Firebase؛ نظهر الواجهة أولاً.
-        window.__madinaSecurityFallback = setTimeout(() => {
-            const overlay = document.getElementById('loading-spinner');
-            if (overlay) {
-                overlay.classList.add('is-closing');
-                setTimeout(() => {
-                    overlay.style.display = 'none';
-                    document.body.classList.remove('security-checking');
-                }, 300);
-            } else {
-                document.body.classList.remove('security-checking');
-            }
-        }, 3500);
-
-        // على الجهاز الجديد لا توجد نسخة محلية؛ امنحه وقتاً للتحميل ثم اعرض رسالة واضحة.
+        // تبقى شاشة الفحص حتى تصل أول دفعة من الألعاب أو يتأكد الخادم أن القائمة فارغة.
+        // إذا طال الاتصال، نظهر رسالة واضحة وزر تحديث دون كشف صفحة فارغة.
+        window.__madinaSecurityFallback = null;
         window.__madinaFirstLoadWatchdog = setTimeout(() => {
-            if (window.__madinaHasFreshGames || window.__madinaHasCachedGames) return;
-            window.__madinaShowRetryState = true;
-            if (typeof window.filterAndRender === 'function') window.filterAndRender();
-            const banner = document.getElementById('connection-status-banner');
-            if (banner) banner.classList.remove('hidden');
-        }, 14000);
+            if (window.__madinaSecurityReady) return;
+            const title = document.getElementById('security-title');
+            const subtitle = document.getElementById('security-subtitle');
+            const retryButton = document.getElementById('security-retry-button');
+            if (title) title.textContent = 'الإنترنت ضعيف أو الاتصال تأخر';
+            if (subtitle) subtitle.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-400"></i> لم تصل أول صفحة من الألعاب بعد. تحقق من الإنترنت ثم حدّث الصفحة.';
+            if (retryButton) retryButton.classList.remove('hidden');
+            const ring = document.getElementById('security-ring');
+            if (ring) ring.style.borderTopColor = '#f59e0b';
+        }, 15000);
     </script>
 
     <!-- تنبيه انقطاع الإنترنت أو ضعفه -->
@@ -645,7 +640,7 @@
     <!-- سكربت فايربيس والمنطق البرمجي الآمن -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { initializeFirestore, enableIndexedDbPersistence, collection, onSnapshot, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { initializeFirestore, enableIndexedDbPersistence, collection, onSnapshot, getDocs, query, orderBy, limit, startAfter, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const firebaseConfig = {
@@ -737,6 +732,20 @@
         let gamesRetryAttempt = 0;
         let settingsRetryAttempt = 0;
 
+        // تحميل الكتالوج من Firestore على دفعات حقيقية، 8 ألعاب في كل طلب.
+        const FIRESTORE_PAGE_SIZE = 8;
+        let catalogLoadGeneration = 0;
+        let catalogLoadingMore = false;
+        let catalogFullyLoaded = false;
+        let catalogPageLoadFailed = false;
+        let catalogPageRetryTimer = null;
+        let catalogPageRetryAttempt = 0;
+        let catalogFreshBuffer = [];
+        let firstPageIds = [];
+        let firstPageSignature = '';
+        let firstPageInitialized = false;
+        let firstPageServerConfirmed = false;
+
         function isRetryableFirebaseError(error) {
             const code = String(error?.code || '').toLowerCase();
             return [
@@ -769,6 +778,169 @@
             console.warn('Firestore settings listener will retry:', error?.code || error);
         }
 
+        function newestFirst(a, b) {
+            const aTime = a.createdAt?.seconds || (a.createdAt instanceof Date ? a.createdAt.getTime() / 1000 : 0);
+            const bTime = b.createdAt?.seconds || (b.createdAt instanceof Date ? b.createdAt.getTime() / 1000 : 0);
+            return bTime - aTime;
+        }
+
+        function renderCatalogLoadStatus() {
+            const pagination = document.getElementById('pagination-container');
+            if (!pagination) return;
+            const existing = document.getElementById('catalog-loading-status');
+            if (existing) existing.remove();
+            if (catalogLoadingMore || catalogPageLoadFailed) {
+                const status = document.createElement('div');
+                status.id = 'catalog-loading-status';
+                status.className = 'w-full text-center text-[10px] text-cyan-300/80 py-2';
+                status.textContent = catalogPageLoadFailed
+                    ? 'تعذر تحميل بعض الصفحات حالياً. ستتم إعادة المحاولة تلقائياً.'
+                    : 'جارٍ تجهيز بقية صفحات الألعاب بالخلفية...';
+                pagination.appendChild(status);
+            }
+        }
+
+        function finishCatalogPageLoading(generation) {
+            if (generation !== catalogLoadGeneration) return;
+            catalogFullyLoaded = true;
+            catalogLoadingMore = false;
+            catalogPageLoadFailed = false;
+            catalogPageRetryAttempt = 0;
+            if (catalogPageRetryTimer) {
+                clearTimeout(catalogPageRetryTimer);
+                catalogPageRetryTimer = null;
+            }
+            allGames = [...catalogFreshBuffer];
+            saveCachedGames(allGames);
+            renderCurrentGames();
+        }
+
+        function scheduleCatalogPageRetry(cursorDoc, generation, error) {
+            if (generation !== catalogLoadGeneration || catalogPageRetryTimer) return;
+            const retryable = isRetryableFirebaseError(error) || error?.code === 'cache-miss';
+            if (!retryable) {
+                catalogLoadingMore = false;
+                catalogPageLoadFailed = true;
+                renderCatalogLoadStatus();
+                return;
+            }
+            catalogLoadingMore = true;
+            catalogPageLoadFailed = true;
+            const delay = Math.min(30000, 2000 * Math.pow(2, Math.min(catalogPageRetryAttempt++, 4)));
+            catalogPageRetryTimer = setTimeout(() => {
+                catalogPageRetryTimer = null;
+                if (generation !== catalogLoadGeneration) return;
+                catalogPageLoadFailed = false;
+                loadRemainingGamePages(cursorDoc, generation);
+            }, delay);
+            renderCatalogLoadStatus();
+            console.warn('Firestore catalog page will retry:', error?.code || error);
+        }
+
+        async function loadRemainingGamePages(firstCursor, generation) {
+            if (generation !== catalogLoadGeneration) return;
+            let cursorDoc = firstCursor;
+            catalogLoadingMore = Boolean(cursorDoc);
+            catalogPageLoadFailed = false;
+
+            if (!cursorDoc) {
+                finishCatalogPageLoading(generation);
+                return;
+            }
+
+            renderCatalogLoadStatus();
+
+            try {
+                while (cursorDoc && generation === catalogLoadGeneration) {
+                    const nextPageQuery = query(
+                        collection(db, 'games'),
+                        orderBy('createdAt', 'desc'),
+                        startAfter(cursorDoc),
+                        limit(FIRESTORE_PAGE_SIZE)
+                    );
+                    const pageSnapshot = await getDocs(nextPageQuery);
+                    if (generation !== catalogLoadGeneration) return;
+
+                    // قد تحتوي ذاكرة الجهاز على صفحات ناقصة؛ لا نعتبر فراغ الكاش نهاية الكتالوج.
+                    if (pageSnapshot.empty) {
+                        if (pageSnapshot.metadata?.fromCache) {
+                            const cacheMiss = new Error('Firestore cache has no confirmed next page');
+                            cacheMiss.code = 'cache-miss';
+                            throw cacheMiss;
+                        }
+                        finishCatalogPageLoading(generation);
+                        return;
+                    }
+
+                    const pageGames = pageSnapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
+                    const freshMap = new Map(catalogFreshBuffer.map(game => [game.id, game]));
+                    pageGames.forEach(game => freshMap.set(game.id, game));
+                    catalogFreshBuffer = [...freshMap.values()];
+
+                    // نعرض ما وصل حديثاً فوراً، ونُبقي بقية النسخة المحلية ظاهرة حتى يكتمل التحديث.
+                    const freshIds = new Set(catalogFreshBuffer.map(game => game.id));
+                    const cachedTail = allGames.filter(game => !freshIds.has(game.id));
+                    allGames = [...catalogFreshBuffer, ...cachedTail];
+                    saveCachedGames(allGames);
+                    renderCurrentGames();
+
+                    cursorDoc = pageSnapshot.docs[pageSnapshot.docs.length - 1];
+
+                    if (!pageSnapshot.metadata?.fromCache && pageSnapshot.docs.length < FIRESTORE_PAGE_SIZE) {
+                        finishCatalogPageLoading(generation);
+                        return;
+                    }
+                }
+            } catch (error) {
+                if (generation !== catalogLoadGeneration) return;
+                scheduleCatalogPageRetry(cursorDoc, generation, error);
+            }
+        }
+
+        function restartCatalogPageLoading(firstPageDocs, fromServer) {
+            const pageGames = firstPageDocs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
+            const pageIds = pageGames.map(game => game.id);
+            const signature = pageIds.join('|');
+            const previousFirstIds = new Set(
+                firstPageIds.length
+                    ? firstPageIds
+                    : [...allGames].sort(newestFirst).slice(0, FIRESTORE_PAGE_SIZE).map(game => game.id)
+            );
+            const newFirstIds = new Set(pageIds);
+            const cachedTail = allGames.filter(game => !previousFirstIds.has(game.id) && !newFirstIds.has(game.id));
+
+            allGames = [...pageGames, ...cachedTail];
+            firstPageIds = pageIds;
+            firstPageSignature = signature;
+            firstPageInitialized = true;
+            if (fromServer) firstPageServerConfirmed = true;
+            catalogFreshBuffer = [...pageGames];
+
+            catalogLoadGeneration++;
+            const generation = catalogLoadGeneration;
+            if (catalogPageRetryTimer) {
+                clearTimeout(catalogPageRetryTimer);
+                catalogPageRetryTimer = null;
+            }
+            catalogPageRetryAttempt = 0;
+            catalogPageLoadFailed = false;
+
+            const lastDoc = firstPageDocs.length ? firstPageDocs[firstPageDocs.length - 1] : null;
+            if (fromServer && firstPageDocs.length < FIRESTORE_PAGE_SIZE) {
+                catalogFullyLoaded = true;
+                catalogLoadingMore = false;
+                allGames = [...pageGames];
+                saveCachedGames(allGames);
+                renderCurrentGames();
+            } else {
+                catalogFullyLoaded = false;
+                catalogLoadingMore = true;
+                saveCachedGames(allGames);
+                renderCurrentGames();
+                loadRemainingGamePages(lastDoc, generation);
+            }
+        }
+
         window.retryFirebaseConnection = function() {
             if (gamesRetryTimer) clearTimeout(gamesRetryTimer);
             if (settingsRetryTimer) clearTimeout(settingsRetryTimer);
@@ -780,6 +952,14 @@
 
             gamesRetryAttempt = 0;
             settingsRetryAttempt = 0;
+            catalogLoadGeneration++;
+            catalogLoadingMore = false;
+            catalogFullyLoaded = false;
+            firstPageServerConfirmed = false;
+            if (catalogPageRetryTimer) {
+                clearTimeout(catalogPageRetryTimer);
+                catalogPageRetryTimer = null;
+            }
             window.__madinaShowRetryState = false;
             const statusBanner = document.getElementById('connection-status-banner');
             if (statusBanner && !navigator.onLine) statusBanner.classList.remove('hidden');
@@ -944,6 +1124,7 @@
         }
 
         function maybeCompleteSecurityCheck() {
+            // شاشة الفحص لا تنتهي إلا بعد وصول أول صفحة من الألعاب أو تأكيد الخادم أن القائمة فارغة.
             if (hasReceivedGamesSnapshot || allGames.length > 0) {
                 completeSecurityCheck();
             }
@@ -954,6 +1135,12 @@
             isDataLoaded = true;
             window.__madinaSecurityReady = true;
             if (window.__madinaSecurityFallback) clearTimeout(window.__madinaSecurityFallback);
+            if (window.__madinaFirstLoadWatchdog) clearTimeout(window.__madinaFirstLoadWatchdog);
+
+            const retryButton = document.getElementById('security-retry-button');
+            if (retryButton) retryButton.classList.add('hidden');
+            const connectionBanner = document.getElementById('connection-status-banner');
+            if (connectionBanner) connectionBanner.classList.add('hidden');
 
             const spinner = document.getElementById('loading-spinner');
             if (!spinner || spinner.style.display === 'none') {
@@ -1761,6 +1948,17 @@
                             </div>
                         </div>
                     `;
+                } else if (!catalogFullyLoaded) {
+                    grid.className = "w-full";
+                    grid.innerHTML = `
+                        <div class="col-span-full flex flex-col items-center justify-center p-7 my-4 rounded-2xl border border-cyan-500/30 bg-[#0b0f19] text-center space-y-3 w-full">
+                            <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300">
+                                <i class="fa-solid fa-cloud-arrow-down animate-pulse"></i>
+                            </div>
+                            <h3 class="text-cyan-300 font-black text-sm">جارٍ تحميل بقية الألعاب</h3>
+                            <p class="text-slate-400 text-xs">نبحث ضمن بقية صفحات المتجر، وستظهر النتائج فور اكتمال التحميل.</p>
+                        </div>
+                    `;
                 } else if (rawSearch.length > 0) {
                     grid.className = "w-full";
                     const waMessage = encodeURIComponent(`السلام عليكم، أود الاستفسار عن توفر لعبة (${rawSearch}) في متجركم.`);
@@ -1908,6 +2106,7 @@
             } else {
                 paginationContainer.innerHTML = '';
             }
+            renderCatalogLoadStatus();
             saveStorefrontPreview();
         };
 
@@ -1966,42 +2165,87 @@
                     gamesUnsubscribe();
                     gamesUnsubscribe = null;
                 }
-                const gamesRef = collection(db, "games");
-                gamesUnsubscribe = onSnapshot(gamesRef, { includeMetadataChanges: true }, (snapshot) => {
-                    const newGamesList = [];
-                    snapshot.forEach((docSnap) => {
-                        newGamesList.push({ id: docSnap.id, ...docSnap.data() });
-                    });
 
-                    const isFreshServerSnapshot = !snapshot.metadata?.fromCache;
-                    hasReceivedGamesSnapshot = isFreshServerSnapshot || newGamesList.length > 0;
-                    window.__madinaHasFreshGames = isFreshServerSnapshot;
-                    window.__madinaHasCachedGames = newGamesList.length > 0;
-                    if (isFreshServerSnapshot) {
+                // نلغي أي تحميل خلفي قديم قبل بدء اتصال جديد.
+                catalogLoadGeneration++;
+                if (catalogPageRetryTimer) {
+                    clearTimeout(catalogPageRetryTimer);
+                    catalogPageRetryTimer = null;
+                }
+                catalogLoadingMore = false;
+                catalogFullyLoaded = false;
+                firstPageServerConfirmed = false;
+
+                const firstPageQuery = query(
+                    collection(db, "games"),
+                    orderBy("createdAt", "desc"),
+                    limit(FIRESTORE_PAGE_SIZE)
+                );
+
+                gamesUnsubscribe = onSnapshot(firstPageQuery, { includeMetadataChanges: true }, (snapshot) => {
+                    const fromServer = !snapshot.metadata?.fromCache;
+                    const firstPageGames = snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
+                    const signature = firstPageGames.map(game => game.id).join('|');
+
+                    // لقطة كاش فارغة لا تثبت أن الكتالوج فارغ؛ ننتظر رد الخادم
+                    // حتى لا نمسح نسخة localStorage السليمة على الأجهزة السابقة.
+                    if (snapshot.empty && !fromServer) return;
+
+                    hasReceivedGamesSnapshot = fromServer || firstPageGames.length > 0;
+                    window.__madinaHasFreshGames = fromServer;
+                    window.__madinaHasCachedGames = firstPageGames.length > 0 || allGames.length > 0;
+
+                    if (fromServer) {
                         gamesRetryAttempt = 0;
                         if (gamesRetryTimer) clearTimeout(gamesRetryTimer);
                         gamesRetryTimer = null;
                         window.__madinaShowRetryState = false;
-                        if (window.__madinaFirstLoadWatchdog) clearTimeout(window.__madinaFirstLoadWatchdog);
                         const statusBanner = document.getElementById('connection-status-banner');
                         if (statusBanner) statusBanner.classList.add('hidden');
                     }
 
-                    const temporaryEmptyCache = snapshot.metadata?.fromCache && snapshot.empty && allGames.length > 0;
-                    if (!temporaryEmptyCache) {
-                        allGames = newGamesList;
+                    if (snapshot.empty && fromServer) {
+                        catalogLoadGeneration++;
+                        firstPageIds = [];
+                        firstPageSignature = '';
+                        firstPageInitialized = true;
+                        firstPageServerConfirmed = true;
+                        catalogFreshBuffer = [];
+                        allGames = [];
+                        catalogFullyLoaded = true;
+                        catalogLoadingMore = false;
                         saveCachedGames(allGames);
+                        renderCurrentGames();
+                        maybeCompleteSecurityCheck();
+                        return;
                     }
 
-                    renderCurrentGames();
-                    maybeCompleteSecurityCheck();
+                    const signatureChanged = signature !== firstPageSignature;
+                    const shouldRestartPages =
+                        !firstPageInitialized ||
+                        signatureChanged ||
+                        (fromServer && !firstPageServerConfirmed) ||
+                        (!catalogLoadingMore && !catalogFullyLoaded);
+
+                    if (shouldRestartPages) {
+                        restartCatalogPageLoading(snapshot.docs, fromServer);
+                    } else {
+                        // تحديث بيانات ألعاب الصفحة الأولى من دون إعادة تحميل الصفحات الخلفية كلها.
+                        const updates = new Map(firstPageGames.map(game => [game.id, game]));
+                        allGames = allGames.map(game => updates.has(game.id) ? updates.get(game.id) : game);
+                        catalogFreshBuffer = catalogFreshBuffer.map(game => updates.get(game.id) || game);
+                        saveCachedGames(allGames);
+                        renderCurrentGames();
+                    }
+
+                    if (hasReceivedGamesSnapshot) maybeCompleteSecurityCheck();
                 }, (error) => {
-                    console.error('Firestore games listener error:', error);
+                    console.error('Firestore first games page listener error:', error);
                     showNetworkErrorState();
                     scheduleGamesRetry(error);
                 });
             } catch (error) {
-                console.error('Firestore games listener setup error:', error);
+                console.error('Firestore first page listener setup error:', error);
                 showNetworkErrorState();
                 scheduleGamesRetry(error);
             }
@@ -2098,11 +2342,13 @@
                     await updateDoc(doc(db, "games", editingId), gameData);
                     showToast("تم تحديث وحفظ بيانات اللعبة بنجاح 💾");
                     resetAdminForm();
+                    initRealtimeGamesListener();
                 } else {
                     gameData.createdAt = new Date();
                     gameData.views = 0;
                     await addDoc(collection(db, "games"), gameData);
                     showToast("🚀 تمت عملية نشر اللعبة بنجاح!");
+                    initRealtimeGamesListener();
                     document.getElementById('game-title').value = "";
                     document.getElementById('game-platform').selectedIndex = 0;
                     document.getElementById('game-size').value = "";
@@ -2187,6 +2433,7 @@
                 try {
                     await deleteDoc(doc(db, "games", gameId));
                     showToast("تم حذف اللعبة بنجاح 🗑️");
+                    initRealtimeGamesListener();
                 } catch (error) {
                     showToast("خطأ أثناء الحذف");
                 }
