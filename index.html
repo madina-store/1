@@ -152,41 +152,28 @@
         </p>
     </div>
     <script>
-        // Fail-safe: if Firebase's module cannot load, never leave the visitor behind a permanent screen.
+        // لا نحجب المتجر بانتظار Firebase؛ نظهر الواجهة أولاً.
         window.__madinaSecurityFallback = setTimeout(() => {
-            if (window.__madinaSecurityReady) return;
-            const title = document.getElementById('security-title');
-            const subtitle = document.getElementById('security-subtitle');
             const overlay = document.getElementById('loading-spinner');
-            if (title) title.textContent = 'تعذر تحميل الألعاب حالياً';
-            if (subtitle) subtitle.textContent = 'تحقق من اتصال الإنترنت ثم أعد المحاولة';
+            if (overlay) {
+                overlay.classList.add('is-closing');
+                setTimeout(() => {
+                    overlay.style.display = 'none';
+                    document.body.classList.remove('security-checking');
+                }, 300);
+            } else {
+                document.body.classList.remove('security-checking');
+            }
+        }, 3500);
+
+        // على الجهاز الجديد لا توجد نسخة محلية؛ امنحه وقتاً للتحميل ثم اعرض رسالة واضحة.
+        window.__madinaFirstLoadWatchdog = setTimeout(() => {
+            if (window.__madinaHasFreshGames || window.__madinaHasCachedGames) return;
             window.__madinaShowRetryState = true;
             if (typeof window.filterAndRender === 'function') window.filterAndRender();
-            // لا نترك شاشة التحميل تحجب المتجر؛ نعرض النسخة المحلية إن وجدت
-            // ونواصل محاولة الاتصال بالسحابة دون إجبار الزبون على تحديث الصفحة.
-            setTimeout(() => {
-                if (overlay) {
-                    overlay.classList.add('is-closing');
-                    setTimeout(() => {
-                        overlay.style.display = 'none';
-                        document.body.classList.remove('security-checking');
-                        if (typeof window.filterAndRender === 'function') window.filterAndRender();
-                    }, 480);
-                }
-                if (!hasReceivedGamesSnapshot && !gamesRetryTimer) {
-                    gamesRetryTimer = setTimeout(() => {
-                        gamesRetryTimer = null;
-                        initRealtimeGamesListener();
-                    }, 2500);
-                }
-                if (!hasReceivedSettingsResponse && !settingsRetryTimer) {
-                    settingsRetryTimer = setTimeout(() => {
-                        settingsRetryTimer = null;
-                        loadStoreSettings();
-                    }, 3500);
-                }
-            }, 900);
-        }, 18000);
+            const banner = document.getElementById('connection-status-banner');
+            if (banner) banner.classList.remove('hidden');
+        }, 14000);
     </script>
 
     <!-- تنبيه انقطاع الإنترنت أو ضعفه -->
@@ -194,6 +181,17 @@
         <i class="fa-solid fa-triangle-exclamation animate-bounce text-sm"></i>
         <span>الإنترنت عندك ضعيف أو منقطع حالياً! يرجى التحقق من الشبكة.</span>
         <button onclick="window.location.reload()" class="bg-black/40 hover:bg-black/60 text-white px-3 py-1 rounded-lg text-[11px] underline font-black transition">تحديث الصفحة</button>
+    </div>
+
+    <div id="connection-status-banner" class="hidden fixed bottom-4 left-3 right-3 z-[120] mx-auto max-w-lg rounded-2xl border border-amber-400/70 bg-[#0b0f19]/95 px-4 py-3 text-center text-white shadow-2xl backdrop-blur">
+        <div class="flex items-center justify-center gap-2 text-amber-300 text-sm font-black">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>الإنترنت ضعيف أو الاتصال تأخر</span>
+        </div>
+        <p class="mt-1 text-[11px] text-slate-300">تحقق من الاتصال ثم حدّث الصفحة لإعادة تحميل الألعاب</p>
+        <button onclick="window.location.reload()" class="mt-2 rounded-xl bg-cyan-400 px-5 py-2 text-xs font-black text-slate-950">
+            <i class="fa-solid fa-rotate-right ml-1"></i> تحديث الصفحة
+        </button>
     </div>
 
     <!-- الهيدر -->
@@ -647,7 +645,7 @@
     <!-- سكربت فايربيس والمنطق البرمجي الآمن -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, enableIndexedDbPersistence, collection, onSnapshot, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { initializeFirestore, enableIndexedDbPersistence, collection, onSnapshot, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const firebaseConfig = {
@@ -661,7 +659,7 @@
         };
 
         const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
+        const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
         // احتفظ بنسخة محلية من بيانات Firestore بين الزيارات، حتى تظهر الألعاب
         // بسرعة عند ضعف الاتصال. فشل التفعيل (مثل فتح الموقع في تبويبات متعددة)
         // لا يوقف المتجر ولا يمنع الاتصال السحابي.
@@ -690,7 +688,6 @@
             "تقمص أدوار يابانية 🎌",
             "تقمص أدوار كلاسيكية 📜",
             "ألعاب الرعب 👻",
-            "ألعاب سولز لايك ⚔️💀",
             "رعب البقاء 🧟‍♂️",
             "الرعب النفسي 🧠👁️",
             "البقاء على قيد الحياة 🏕️",
@@ -784,7 +781,8 @@
             gamesRetryAttempt = 0;
             settingsRetryAttempt = 0;
             window.__madinaShowRetryState = false;
-            showToast('🔄 نحاول الاتصال بقاعدة البيانات...');
+            const statusBanner = document.getElementById('connection-status-banner');
+            if (statusBanner && !navigator.onLine) statusBanner.classList.remove('hidden');
             initRealtimeGamesListener();
             loadStoreSettings();
         };
@@ -799,8 +797,8 @@
             }
         });
         window.addEventListener('offline', () => {
-            const banner = document.getElementById('offline-banner');
-            if (banner) banner.classList.add('hidden');
+            const banner = document.getElementById('connection-status-banner');
+            if (banner) banner.classList.remove('hidden');
         });
 
         const searchItemsList = [
@@ -898,7 +896,12 @@
                 const cachedGames = JSON.parse(localStorage.getItem(GAMES_CACHE_KEY) || 'null');
                 if (!Array.isArray(cachedGames)) return;
                 allGames = cachedGames.filter(game => game && typeof game.id === 'string' && typeof game.title === 'string');
-                if (allGames.length) renderCurrentGames();
+                if (allGames.length) {
+                    window.__madinaHasCachedGames = true;
+                    if (window.__madinaFirstLoadWatchdog) clearTimeout(window.__madinaFirstLoadWatchdog);
+                    renderCurrentGames();
+                    maybeCompleteSecurityCheck();
+                }
             } catch (error) {
                 console.warn('تعذر قراءة نسخة الألعاب المحلية:', error);
             }
@@ -941,7 +944,7 @@
         }
 
         function maybeCompleteSecurityCheck() {
-            if (hasReceivedGamesSnapshot && hasReceivedSettingsResponse && isStoreLogoReady) {
+            if (hasReceivedGamesSnapshot || allGames.length > 0) {
                 completeSecurityCheck();
             }
         }
@@ -1752,9 +1755,9 @@
                                 <i class="fa-solid fa-triangle-exclamation"></i>
                             </div>
                             <div class="space-y-1">
-                                <h3 class="text-cyan-300 font-black text-sm sm:text-base">${hasReceivedGamesSnapshot ? 'لا توجد ألعاب مضافة حالياً' : (window.__madinaShowRetryState ? 'تعذر تحميل الألعاب حالياً' : 'جارٍ تجهيز قائمة الألعاب...')}</h3>
-                                <p class="text-slate-400 text-xs leading-relaxed max-w-sm">${hasReceivedGamesSnapshot ? 'ستظهر الألعاب هنا عند إضافتها إلى المتجر.' : (window.__madinaShowRetryState ? 'قد يكون اتصال الإنترنت ضعيفاً. تحقق من الاتصال ثم حدّث الصفحة لإعادة المحاولة.' : 'انتظر قليلاً، ستظهر الألعاب فور اكتمال التحميل.')}</p>
-                                ${(!hasReceivedGamesSnapshot && window.__madinaShowRetryState) ? '<button onclick="retryFirebaseConnection()" class="mt-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-5 py-2.5 rounded-xl text-xs font-black transition shadow-lg"> <i class="fa-solid fa-rotate-left ml-1"></i> إعادة الاتصال بالمتجر </button>' : ''}
+                                <h3 class="text-cyan-300 font-black text-sm sm:text-base">${hasReceivedGamesSnapshot ? 'لا توجد ألعاب مضافة حالياً' : (window.__madinaShowRetryState ? 'الإنترنت ضعيف أو الاتصال تأخر' : 'جارٍ تحميل الألعاب...')}</h3>
+                                <p class="text-slate-400 text-xs leading-relaxed max-w-sm">${hasReceivedGamesSnapshot ? 'ستظهر الألعاب هنا عند إضافتها إلى المتجر.' : (window.__madinaShowRetryState ? 'تحقق من اتصال الإنترنت ثم حدّث الصفحة لإعادة المحاولة.' : 'انتظر قليلاً، يتم تحميل الألعاب الآن.')}</p>
+                                ${(!hasReceivedGamesSnapshot && window.__madinaShowRetryState) ? '<button onclick="window.location.reload()" class="mt-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-5 py-2.5 rounded-xl text-xs font-black transition shadow-lg"><i class="fa-solid fa-rotate-right ml-1"></i> تحديث الصفحة</button>' : ''}
                             </div>
                         </div>
                     `;
@@ -1970,12 +1973,18 @@
                         newGamesList.push({ id: docSnap.id, ...docSnap.data() });
                     });
 
-                    hasReceivedGamesSnapshot = !snapshot.metadata?.fromCache;
-                    if (hasReceivedGamesSnapshot) {
+                    const isFreshServerSnapshot = !snapshot.metadata?.fromCache;
+                    hasReceivedGamesSnapshot = isFreshServerSnapshot || newGamesList.length > 0;
+                    window.__madinaHasFreshGames = isFreshServerSnapshot;
+                    window.__madinaHasCachedGames = newGamesList.length > 0;
+                    if (isFreshServerSnapshot) {
                         gamesRetryAttempt = 0;
                         if (gamesRetryTimer) clearTimeout(gamesRetryTimer);
                         gamesRetryTimer = null;
                         window.__madinaShowRetryState = false;
+                        if (window.__madinaFirstLoadWatchdog) clearTimeout(window.__madinaFirstLoadWatchdog);
+                        const statusBanner = document.getElementById('connection-status-banner');
+                        if (statusBanner) statusBanner.classList.add('hidden');
                     }
 
                     const temporaryEmptyCache = snapshot.metadata?.fromCache && snapshot.empty && allGames.length > 0;
