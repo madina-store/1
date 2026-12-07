@@ -343,14 +343,6 @@
                     <button onclick="logoutAdmin()" class="text-red-400 text-xs hover:underline">تسجيل خروج</button>
                 </div>
 
-                <div class="bg-amber-500/5 border border-amber-400/25 rounded-xl p-3 space-y-2">
-                    <div class="text-xs font-bold text-amber-200"><i class="fa-solid fa-chart-line ml-1"></i> إعداد مشاهدات المتجر</div>
-                    <p class="text-[11px] text-slate-400 leading-relaxed">تصفير عدّاد المشاهدات لجميع الألعاب قبل إطلاق المتجر. هذا الإجراء يغيّر أرقام المشاهدات فقط ولا يمس بيانات الألعاب.</p>
-                    <button id="reset-game-views-btn" onclick="resetAllGameViews()" class="w-full bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/40 text-amber-200 py-2.5 rounded-lg font-black text-xs transition">
-                        <i class="fa-solid fa-rotate-left ml-1"></i> تصفير مشاهدات جميع الألعاب
-                    </button>
-                </div>
-
                 <div class="bg-[#05070b] border border-slate-800 rounded-xl p-3 space-y-2">
                     <label class="block text-xs font-bold text-cyan-400">
                         <i class="fa-solid fa-image"></i> تغيير شعار المتجر:
@@ -747,8 +739,30 @@
         let isShowingOrderSuccess = false;
         const WHATSAPP_PENDING_KEY = 'madina_whatsapp_pending_at';
         const WHATSAPP_LEFT_KEY = 'madina_whatsapp_left_after_order';
-        // تُحسب كل زيارة جديدة لصفحة اللعبة مرة واحدة، ولا نستخدم قيداً دائماً لكل جهاز.
-        try { localStorage.removeItem('madina_viewed_games'); } catch (error) {}
+        // تُحتسب مشاهدة واحدة فقط لكل لعبة على المتصفح نفسه، حتى لو عاد الزائر وفتحها مرات أخرى.
+        const VIEWED_GAMES_KEY = 'madina_viewed_games';
+        function hasThisBrowserViewedGame(gameId) {
+            try {
+                const viewed = JSON.parse(localStorage.getItem(VIEWED_GAMES_KEY) || '[]');
+                return Array.isArray(viewed) && viewed.includes(String(gameId));
+            } catch (error) {
+                return false;
+            }
+        }
+        function markGameAsViewedOnThisBrowser(gameId) {
+            try {
+                const viewed = JSON.parse(localStorage.getItem(VIEWED_GAMES_KEY) || '[]');
+                const ids = Array.isArray(viewed) ? viewed : [];
+                const id = String(gameId);
+                if (ids.includes(id)) return false;
+                ids.push(id);
+                localStorage.setItem(VIEWED_GAMES_KEY, JSON.stringify(ids));
+                return true;
+            } catch (error) {
+                // إذا كان التخزين المحلي غير متاح، نسمح بالاحتساب المعتاد بدلاً من تعطيل تفاصيل اللعبة.
+                return true;
+            }
+        }
         let currentDetailsGameId = null;
         const visibleViewCountUnsubs = new Map();
         let isAdminLoggedIn = false;
@@ -1924,15 +1938,17 @@
             const isAlreadyOpenForSameGame = currentDetailsGameId === gameId &&
                 detailsModalForView && !detailsModalForView.classList.contains('hidden');
 
-            // كل فتح فعلي جديد للتفاصيل يُحسب مرة واحدة، والعداد ذريّ في Firebase حتى لا تضيع زيارات الآخرين.
+            // تُحتسب اللعبة مرة واحدة فقط لكل متصفح؛ تكرار فتحها لا يزيد العداد مرة أخرى.
             if (!isAlreadyOpenForSameGame) {
                 currentDetailsGameId = gameId;
-                game.views = Math.max(0, Number(game.views) || 0) + 1;
-                updateGameViewsInUI(gameId, game.views);
-                saveCachedGames(allGames);
-                updateDoc(doc(db, 'games', gameId), { views: increment(1) }).catch(error => {
-                    console.warn('تعذر حفظ مشاهدة اللعبة حالياً؛ سيعاد التحقق عند تحديث بيانات اللعبة:', error?.code || error);
-                });
+                if (markGameAsViewedOnThisBrowser(gameId)) {
+                    game.views = Math.max(0, Number(game.views) || 0) + 1;
+                    updateGameViewsInUI(gameId, game.views);
+                    saveCachedGames(allGames);
+                    updateDoc(doc(db, 'games', gameId), { views: increment(1) }).catch(error => {
+                        console.warn('تعذر حفظ مشاهدة اللعبة حالياً؛ سيعاد التحقق عند تحديث بيانات اللعبة:', error?.code || error);
+                    });
+                }
             }
 
             document.getElementById('modal-title').innerText = game.title;
@@ -2719,43 +2735,6 @@
             document.getElementById('cancel-edit-btn').classList.add('hidden');
         };
 
-        window.resetAllGameViews = async function() {
-            if (!isAdminLoggedIn) {
-                showToast('هذه العملية متاحة للمشرف فقط.');
-                return;
-            }
-            const confirmed = confirm('هل تريد تصفير مشاهدات جميع الألعاب؟\nسيتم جعل العدادات صفراً، ولن تتأثر أسماء الألعاب أو صورها أو بقية بياناتها.');
-            if (!confirmed) return;
-
-            const button = document.getElementById('reset-game-views-btn');
-            if (button) { button.disabled = true; button.textContent = 'جارٍ تصفير المشاهدات...'; }
-            try {
-                const snapshot = await getDocs(collection(db, 'games'));
-                const gameDocs = snapshot.docs;
-                for (let i = 0; i < gameDocs.length; i += 450) {
-                    const batch = writeBatch(db);
-                    gameDocs.slice(i, i + 450).forEach(gameDoc => {
-                        batch.update(gameDoc.ref, { views: 0 });
-                    });
-                    await batch.commit();
-                }
-
-                allGames.forEach(game => { game.views = 0; });
-                catalogFreshBuffer.forEach(game => { game.views = 0; });
-                try { localStorage.removeItem('madina_viewed_games'); } catch (error) {}
-                saveCachedGames(allGames);
-                filterAndRender();
-                showToast(`تم تصفير مشاهدات ${gameDocs.length} لعبة بنجاح ✅`);
-            } catch (error) {
-                console.error('Reset all game views failed:', error);
-                showToast('تعذر تصفير المشاهدات. تحقق من اتصال الإنترنت وصلاحيات المشرف.');
-            } finally {
-                if (button) {
-                    button.disabled = false;
-                    button.innerHTML = '<i class="fa-solid fa-rotate-left ml-1"></i> تصفير مشاهدات جميع الألعاب';
-                }
-            }
-        };
 
         window.deleteGame = async function(gameId) {
             if (!isAdminLoggedIn) { showToast("⚠️ غير مسموح لك بالحذف!"); return; }
