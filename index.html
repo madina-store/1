@@ -705,6 +705,10 @@
         let heroIndex = 0;
         let heroInterval = null;
         let cart = JSON.parse(localStorage.getItem('madina_cart') || '[]');
+        // حالة مؤقتة لرسالة نجاح الطلب، لا تُحفظ بين زيارات الموقع.
+        let isShowingOrderSuccess = false;
+        const WHATSAPP_PENDING_KEY = 'madina_whatsapp_pending_at';
+        const WHATSAPP_LEFT_KEY = 'madina_whatsapp_left_after_order';
         let viewedGamesSession = JSON.parse(localStorage.getItem('madina_viewed_games') || '[]');
         let isAdminLoggedIn = false;
 
@@ -1391,12 +1395,40 @@
                 renderCartItems();
             } else {
                 modal.classList.add('hidden');
+                // إغلاق رسالة النجاح ينهي عرضها؛ وعند فتح السلة لاحقاً تظهر حالتها الفارغة المعتادة.
+                isShowingOrderSuccess = false;
             }
         };
 
         function renderCartItems() {
             const list = document.getElementById('cart-items-list');
             const actionsBox = document.getElementById('cart-actions-box');
+
+            if (isShowingOrderSuccess) {
+                list.innerHTML = `
+                    <div class="text-center py-7 space-y-4">
+                        <div class="w-20 h-20 mx-auto rounded-full bg-emerald-500/10 border border-emerald-400/40 flex items-center justify-center text-emerald-400 text-4xl shadow-[0_0_25px_rgba(16,185,129,0.18)]">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                        <div class="space-y-2">
+                            <h4 class="text-emerald-300 font-black text-base">تم تحويل طلبك إلى واتساب بنجاح!</h4>
+                            <p class="text-slate-300 text-xs leading-7 max-w-xs mx-auto">
+                                جهّزنا رسالتك وفتحنا واتساب لإكمال إرسال الطلب. شكراً لثقتك بمتجر المدينة 💚
+                            </p>
+                        </div>
+                        <div class="pt-2 space-y-2">
+                            <h5 class="text-cyan-300 font-black text-sm">هل ترغب باكتشاف المزيد من الألعاب؟ 🎮</h5>
+                            <p class="text-slate-400 text-xs leading-relaxed">تصفّح مكتبتنا واختر مغامرتك القادمة! ✨</p>
+                        </div>
+                    </div>
+                `;
+                actionsBox.innerHTML = `
+                    <button onclick="toggleCartModal()" class="w-full bg-[#05070b] hover:bg-slate-900 border border-cyan-500/40 hover:border-cyan-400 text-cyan-200 py-3 rounded-xl font-black text-sm transition">
+                        تصفّح ألعاباً جديدة 🚀
+                    </button>
+                `;
+                return;
+            }
 
             if (cart.length === 0) {
                 list.innerHTML = `
@@ -1448,7 +1480,7 @@
         window.sendCartToWhatsApp = function() {
             if (cart.length === 0) return;
 
-            // نحفظ تفاصيل الطلب قبل إفراغ السلة حتى تبقى الرسالة كاملة.
+            // نحتفظ بنسخة من الألعاب لبناء رسالة واتساب قبل تفريغ السلة.
             const orderItems = cart.map(item => ({ ...item }));
             let msg = "السلام عليكم، أرغب بطلب الألعاب التالية:\n";
             orderItems.forEach((item, idx) => {
@@ -1456,21 +1488,69 @@
             });
 
             const whatsappUrl = `https://wa.me/9647858858844?text=${encodeURIComponent(msg)}`;
+
+            // نجهّز رصد الرجوع قبل فتح واتساب، حتى لا نفوّت حدث انتقال الصفحة على الهاتف.
+            sessionStorage.setItem(WHATSAPP_PENDING_KEY, String(Date.now()));
+            sessionStorage.removeItem(WHATSAPP_LEFT_KEY);
             const whatsappWindow = window.open(whatsappUrl, '_blank');
 
-            // لا نفرغ السلة إذا منع المتصفح فتح واتساب؛ حتى لا يضيع طلب الزبون.
+            // إذا منع المتصفح فتح واتساب، تبقى الألعاب في السلة ولا تظهر رسالة نجاح.
             if (!whatsappWindow) {
+                sessionStorage.removeItem(WHATSAPP_PENDING_KEY);
+                sessionStorage.removeItem(WHATSAPP_LEFT_KEY);
                 showToast('تعذر فتح واتساب. أعد المحاولة، وستبقى ألعابك في السلة.');
                 return;
             }
 
+            // بعد نجاح فتح واتساب نفرّغ السلة ونغلق نافذتها، لتجنّب ظهور الحالة الفارغة للحظة.
             cart.length = 0;
             localStorage.setItem('madina_cart', JSON.stringify(cart));
             updateCartBadge();
-            renderCartItems();
+            isShowingOrderSuccess = false;
+            document.getElementById('cart-modal').classList.add('hidden');
             filterAndRender();
-            showToast('تم فتح واتساب وتجهيز طلبك، وأصبحت السلة فارغة ✅');
+            showToast('تم فتح واتساب. أكمل إرسال طلبك هناك ✅');
         };
+
+        // نسجّل مغادرة صفحة المتجر عند الانتقال إلى واتساب، ثم نظهر التأكيد مرة واحدة عند الرجوع.
+        function markWhatsAppPageLeft() {
+            if (sessionStorage.getItem(WHATSAPP_PENDING_KEY)) {
+                sessionStorage.setItem(WHATSAPP_LEFT_KEY, '1');
+            }
+        }
+
+        function showWhatsAppReturnConfirmation() {
+            const pendingAt = Number(sessionStorage.getItem(WHATSAPP_PENDING_KEY) || 0);
+            if (!pendingAt) return;
+
+            // صلاحية الحالة مؤقتة حتى لا تظهر رسالة قديمة في زيارة لاحقة.
+            if (Date.now() - pendingAt > 30 * 60 * 1000) {
+                sessionStorage.removeItem(WHATSAPP_PENDING_KEY);
+                sessionStorage.removeItem(WHATSAPP_LEFT_KEY);
+                return;
+            }
+
+            if (sessionStorage.getItem(WHATSAPP_LEFT_KEY) !== '1') return;
+            if (document.visibilityState === 'hidden') return;
+
+            // نستهلك علامة الرجوع قبل عرض النافذة لمنع تكرارها مع تعدد أحداث focus/pageshow.
+            sessionStorage.removeItem(WHATSAPP_PENDING_KEY);
+            sessionStorage.removeItem(WHATSAPP_LEFT_KEY);
+            isShowingOrderSuccess = true;
+            const modal = document.getElementById('cart-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                renderCartItems();
+            }
+        }
+
+        window.addEventListener('blur', markWhatsAppPageLeft);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') markWhatsAppPageLeft();
+            else showWhatsAppReturnConfirmation();
+        });
+        window.addEventListener('focus', showWhatsAppReturnConfirmation);
+        window.addEventListener('pageshow', showWhatsAppReturnConfirmation);
 
         function makeCatalogState(view, platform = selectedPlatform, category = selectedCategory, page = currentPage) {
             return { view, platform, category, page };
