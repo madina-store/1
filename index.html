@@ -540,32 +540,51 @@
 
     <!-- نافذة تفاصيل اللعبة -->
     <div id="details-modal" class="hidden fixed inset-0 z-50 bg-[#0b0f19] overflow-y-auto flex flex-col justify-between p-4 sm:p-6">
-        <div class="max-w-xl mx-auto w-full space-y-4 pt-4 pb-20">
+        <div class="max-w-2xl mx-auto w-full space-y-5 pt-4 pb-20">
             <div id="modal-video-container" class="w-full aspect-video bg-black rounded-2xl overflow-hidden border border-slate-900 hidden">
                 <iframe id="modal-yt-iframe" src="" class="w-full h-full border-none" allowfullscreen></iframe>
             </div>
 
-            <div class="space-y-2.5 pt-1">
-                <div class="flex justify-between items-start">
-                    <h3 id="modal-title" class="text-xl sm:text-2xl font-black text-white"></h3>
-                    <span id="modal-views-badge" class="hidden bg-cyan-500/10 border border-cyan-400/40 text-cyan-300 text-[11px] font-bold px-3 py-1 rounded-full items-center gap-1.5">
+            <div class="space-y-4 pt-1">
+                <div class="flex justify-between items-start gap-3">
+                    <div class="min-w-0 flex-1">
+                        <div class="inline-flex items-center gap-2 text-[10px] sm:text-xs font-black text-cyan-300 bg-cyan-500/10 border border-cyan-400/25 rounded-full px-3 py-1 mb-2">
+                            <i class="fa-solid fa-gamepad"></i> تفاصيل اللعبة
+                        </div>
+                        <h3 id="modal-title" class="text-xl sm:text-3xl font-black text-white leading-relaxed break-words"></h3>
+                    </div>
+                    <span id="modal-views-badge" class="hidden shrink-0 bg-cyan-500/10 border border-cyan-400/40 text-cyan-300 text-[11px] font-bold px-3 py-2 rounded-xl items-center gap-1.5">
                         <i class="fa-solid fa-eye text-xs"></i> <span id="modal-views-count">0</span> مشاهدة
                     </span>
                 </div>
-                
-                <div id="modal-meta-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div id="modal-year-box" class="hidden items-center justify-between bg-gradient-to-r from-purple-900/40 via-[#0b0f19] to-[#05070b] border border-purple-500/40 px-3.5 py-2 rounded-xl text-purple-300 text-xs font-bold shadow-md">
-                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-calendar-days text-purple-400"></i> سنة الإصدار:</span>
-                        <span id="modal-year-value" class="text-white text-xs font-black bg-purple-500/20 px-2.5 py-0.5 rounded-lg border border-purple-400/30"></span>
-                    </div>
 
-                    <div id="modal-director-box" class="hidden items-center justify-between bg-gradient-to-r from-blue-900/40 via-[#0b0f19] to-[#05070b] border border-blue-500/40 px-3.5 py-2 rounded-xl text-blue-300 text-xs font-bold shadow-md">
-                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-clapperboard text-blue-400"></i> مخرج اللعبة:</span>
-                        <span id="modal-director-value" class="text-white text-xs font-black bg-blue-500/20 px-2.5 py-0.5 rounded-lg border border-blue-400/30"></span>
+                <section class="rounded-2xl border border-slate-700/80 bg-gradient-to-br from-[#101a2a] via-[#0b1220] to-[#080d16] p-3.5 sm:p-4 shadow-lg shadow-black/20">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="w-8 h-8 rounded-lg bg-cyan-400/10 border border-cyan-400/25 text-cyan-300 flex items-center justify-center"><i class="fa-solid fa-circle-info"></i></span>
+                        <div>
+                            <h4 class="text-sm font-black text-white">المعلومات الأساسية</h4>
+                            <p class="text-[10px] text-slate-400 mt-0.5">أهم تفاصيل اللعبة بشكل واضح</p>
+                        </div>
                     </div>
-                </div>
+                    <div id="modal-meta-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div id="modal-year-box" class="hidden min-w-0 rounded-xl border border-purple-400/30 bg-purple-500/[0.08] p-3.5 flex-col gap-2">
+                            <span class="flex items-center gap-2 text-xs font-bold text-purple-300"><i class="fa-solid fa-calendar-days"></i> سنة الإصدار</span>
+                            <span id="modal-year-value" class="text-2xl sm:text-3xl leading-none font-black text-white tracking-wide"></span>
+                        </div>
+                        <div id="modal-director-box" class="hidden min-w-0 rounded-xl border border-blue-400/30 bg-blue-500/[0.08] p-3.5 flex-col gap-2">
+                            <span class="flex items-center gap-2 text-xs font-bold text-blue-300"><i class="fa-solid fa-clapperboard"></i> مخرج اللعبة</span>
+                            <span id="modal-director-value" class="text-base sm:text-lg leading-relaxed font-black text-white break-words"></span>
+                        </div>
+                    </div>
+                </section>
 
-                <div id="modal-badges" class="flex flex-wrap gap-2 text-xs"></div>
+                <section class="rounded-2xl border border-slate-700/70 bg-[#0b111d] p-3.5 sm:p-4 space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-lg bg-amber-400/10 border border-amber-400/25 text-amber-300 flex items-center justify-center"><i class="fa-solid fa-layer-group"></i></span>
+                        <h4 class="text-sm font-black text-white">التصنيف ومواصفات اللعبة</h4>
+                    </div>
+                    <div id="modal-badges" class="flex flex-wrap gap-2 text-xs"></div>
+                </section>
             </div>
 
             <div class="bg-[#05070b] border-r-4 border-cyan-400 p-4 rounded-xl space-y-1.5">
@@ -1908,10 +1927,10 @@
             const catsList = game.categories || [game.category].filter(Boolean);
             const arabicSupportLabel = getArabicSupportLabel(game.arabic);
             document.getElementById('modal-badges').innerHTML = `
-                <span class="bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 px-2.5 py-1 rounded-lg font-bold">${game.platform || 'PS4'}</span>
-                ${catsList.map(c => `<span class="bg-slate-900 text-slate-200 px-2.5 py-1 rounded-lg border border-slate-800">${c}</span>`).join('')}
-                ${game.size ? `<span class="bg-slate-900 text-amber-300 px-2.5 py-1 rounded-lg border border-slate-800 font-bold" dir="ltr">حجم اللعبة: ${game.size} GB</span>` : ''}
-                ${arabicSupportLabel ? `<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-1 rounded-lg">✓ ${arabicSupportLabel}</span>` : ''}
+                <span class="inline-flex items-center gap-2 bg-cyan-500/10 text-cyan-200 border border-cyan-400/35 px-3 py-2 rounded-xl font-black"><i class="fa-solid fa-gamepad text-cyan-300"></i>${game.platform || 'PS4'}</span>
+                ${catsList.map(c => `<span class="inline-flex items-center gap-2 bg-slate-800/70 text-slate-100 px-3 py-2 rounded-xl border border-slate-700"><i class="fa-solid fa-tag text-slate-400"></i>${c}</span>`).join('')}
+                ${game.size ? `<span class="inline-flex items-center gap-2 bg-amber-500/10 text-amber-200 px-3 py-2 rounded-xl border border-amber-400/30 font-bold" dir="ltr"><i class="fa-solid fa-hard-drive text-amber-300"></i><span dir="rtl">حجم اللعبة</span>: ${game.size} GB</span>` : ''}
+                ${arabicSupportLabel ? `<span class="inline-flex items-center gap-2 bg-emerald-500/10 text-emerald-200 border border-emerald-400/30 px-3 py-2 rounded-xl font-bold"><i class="fa-solid fa-language text-emerald-300"></i>${arabicSupportLabel}</span>` : ''}
             `;
 
             currentLightboxImages = (game.images && game.images.length > 0) ? game.images : [game.coverImage || game.image].filter(Boolean);
