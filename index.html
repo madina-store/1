@@ -343,6 +343,14 @@
                     <button onclick="logoutAdmin()" class="text-red-400 text-xs hover:underline">تسجيل خروج</button>
                 </div>
 
+                <div class="bg-amber-500/5 border border-amber-400/25 rounded-xl p-3 space-y-2">
+                    <div class="text-xs font-bold text-amber-200"><i class="fa-solid fa-chart-line ml-1"></i> إعداد مشاهدات المتجر</div>
+                    <p class="text-[11px] text-slate-400 leading-relaxed">تصفير عدّاد المشاهدات لجميع الألعاب قبل إطلاق المتجر. هذا الإجراء يغيّر أرقام المشاهدات فقط ولا يمس بيانات الألعاب.</p>
+                    <button id="reset-game-views-btn" onclick="resetAllGameViews()" class="w-full bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/40 text-amber-200 py-2.5 rounded-lg font-black text-xs transition">
+                        <i class="fa-solid fa-rotate-left ml-1"></i> تصفير مشاهدات جميع الألعاب
+                    </button>
+                </div>
+
                 <div class="bg-[#05070b] border border-slate-800 rounded-xl p-3 space-y-2">
                     <label class="block text-xs font-bold text-cyan-400">
                         <i class="fa-solid fa-image"></i> تغيير شعار المتجر:
@@ -660,7 +668,7 @@
     <!-- سكربت فايربيس والمنطق البرمجي الآمن -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { initializeFirestore, enableIndexedDbPersistence, collection, onSnapshot, getDocs, query, orderBy, limit, startAfter, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { initializeFirestore, enableIndexedDbPersistence, collection, onSnapshot, getDocs, query, orderBy, limit, startAfter, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment, writeBatch } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const firebaseConfig = {
@@ -739,7 +747,10 @@
         let isShowingOrderSuccess = false;
         const WHATSAPP_PENDING_KEY = 'madina_whatsapp_pending_at';
         const WHATSAPP_LEFT_KEY = 'madina_whatsapp_left_after_order';
-        let viewedGamesSession = JSON.parse(localStorage.getItem('madina_viewed_games') || '[]');
+        // تُحسب كل زيارة جديدة لصفحة اللعبة مرة واحدة، ولا نستخدم قيداً دائماً لكل جهاز.
+        try { localStorage.removeItem('madina_viewed_games'); } catch (error) {}
+        let currentDetailsGameId = null;
+        const visibleViewCountUnsubs = new Map();
         let isAdminLoggedIn = false;
 
         let currentLightboxImages = [];
@@ -1275,6 +1286,7 @@
             } catch (e) {}
         }
 
+        let toastDismissTimer = null;
         window.showToast = function(message) {
             const container = document.getElementById('custom-toast-container') || (() => {
                 const div = document.createElement('div');
@@ -1283,24 +1295,37 @@
                 document.body.appendChild(div);
                 return div;
             })();
+
+            // رسالة واحدة فقط: الضغط المتكرر يستبدل الرسالة الحالية بدلاً من تكديسها.
+            if (toastDismissTimer) { clearTimeout(toastDismissTimer); toastDismissTimer = null; }
+            container.innerHTML = '';
+
             const toast = document.createElement('div');
             toast.className = "toast-notification bg-[#0b0f19] border border-cyan-400 text-white px-4 py-3 rounded-2xl shadow-[0_0_25px_rgba(6,182,212,0.4)] flex items-center justify-between gap-3 text-xs font-bold pointer-events-auto";
-            toast.innerHTML = `
-                <div class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-xl bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-cyan-300">
-                        <i class="fa-solid fa-gamepad text-xs"></i>
-                    </div>
-                    <span>${message}</span>
-                </div>
-                <span class="text-[10px] text-cyan-400 opacity-80">متجر المدينة</span>
-            `;
+            const messageWrap = document.createElement('div');
+            messageWrap.className = 'flex items-center gap-2.5 min-w-0';
+            const iconWrap = document.createElement('div');
+            iconWrap.className = 'w-7 h-7 shrink-0 rounded-xl bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-cyan-300';
+            iconWrap.innerHTML = '<i class="fa-solid fa-gamepad text-xs"></i>';
+            const messageText = document.createElement('span');
+            messageText.className = 'min-w-0';
+            messageText.textContent = String(message || '');
+            messageWrap.append(iconWrap, messageText);
+            const storeLabel = document.createElement('span');
+            storeLabel.className = 'text-[10px] text-cyan-400 opacity-80 shrink-0';
+            storeLabel.textContent = 'متجر المدينة';
+            toast.append(messageWrap, storeLabel);
             container.appendChild(toast);
-            setTimeout(() => {
+
+            toastDismissTimer = setTimeout(() => {
                 toast.style.opacity = '0';
                 toast.style.transform = 'translateY(20px)';
                 toast.style.transition = 'all 0.3s ease';
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
+                setTimeout(() => {
+                    toast.remove();
+                    if (container.childElementCount === 0) toastDismissTimer = null;
+                }, 300);
+            }, 2600);
         };
 
         window.triggerFlyToCart = function(event, imgUrl) {
@@ -1386,25 +1411,26 @@
         window.addToCart = function(gameId, event) {
             const game = allGames.find(g => g.id === gameId);
             if (!game) return;
-            
+
+            const alreadyInCart = cart.some(item => item.id === gameId);
+            if (alreadyInCart) {
+                showToast(`لعبة "${game.title}" موجودة بالفعل في السلة ✅`);
+                return;
+            }
+
             const coverImg = game.coverImage || (game.images && game.images[0]) || game.image || '';
+            if (event) triggerFlyToCart(event, coverImg);
 
-            if (event) {
-                triggerFlyToCart(event, coverImg);
-            }
-
-            if (!cart.some(item => item.id === gameId)) {
-                cart.push({ 
-                    id: game.id, 
-                    title: game.title, 
-                    cover: coverImg,
-                    platform: game.platform || 'PS4',
-                    size: game.size || ''
-                });
-                localStorage.setItem('madina_cart', JSON.stringify(cart));
-                updateCartBadge();
-                filterAndRender();
-            }
+            cart.push({
+                id: game.id,
+                title: game.title,
+                cover: coverImg,
+                platform: game.platform || 'PS4',
+                size: game.size || ''
+            });
+            localStorage.setItem('madina_cart', JSON.stringify(cart));
+            updateCartBadge();
+            filterAndRender();
             playSuccessSound();
             showToast(`تمت إضافة "${game.title}" إلى السلة بنجاح ✅`);
         };
@@ -1842,16 +1868,71 @@
         };
 
         // ==================== [التعديل الجذري والنهائي لدالة عرض تفاصيل اللعبة] ====================
+        function updateGameViewsInUI(gameId, rawViews) {
+            const views = Math.max(0, Number(rawViews) || 0);
+            const game = allGames.find(item => item.id === gameId);
+            if (game) game.views = views;
+            const cachedGame = catalogFreshBuffer.find(item => item.id === gameId);
+            if (cachedGame) cachedGame.views = views;
+
+            document.querySelectorAll('[data-game-views]').forEach(element => {
+                if (element.dataset.gameViews === gameId) element.textContent = String(views);
+            });
+            if (currentDetailsGameId === gameId) {
+                const modalCount = document.getElementById('modal-views-count');
+                if (modalCount) modalCount.textContent = String(views);
+            }
+            saveCachedGames(allGames);
+        }
+
+        function syncVisibleViewCountListeners(visibleGames) {
+            if (!isAdminLoggedIn) {
+                for (const unsubscribe of visibleViewCountUnsubs.values()) unsubscribe();
+                visibleViewCountUnsubs.clear();
+                return;
+            }
+
+            const visibleIds = new Set((visibleGames || [])
+                .map(game => game.id)
+                // أول 8 ألعاب مغطاة أصلاً بمستمع الصفحة الأولى المباشر.
+                .filter(id => id && !firstPageIds.includes(id)));
+
+            for (const [id, unsubscribe] of visibleViewCountUnsubs.entries()) {
+                if (!visibleIds.has(id)) {
+                    unsubscribe();
+                    visibleViewCountUnsubs.delete(id);
+                }
+            }
+
+            for (const id of visibleIds) {
+                if (visibleViewCountUnsubs.has(id)) continue;
+                const unsubscribe = onSnapshot(doc(db, 'games', id), snapshot => {
+                    if (!snapshot.exists()) return;
+                    updateGameViewsInUI(id, snapshot.data().views || 0);
+                }, error => {
+                    console.warn('تعذر تحديث عداد مشاهدة اللعبة لحظياً:', id, error?.code || error);
+                });
+                visibleViewCountUnsubs.set(id, unsubscribe);
+            }
+        }
+
         window.openDetailsModal = function(gameId) {
             const game = allGames.find(g => g.id === gameId);
             if (!game) return;
 
-            if (!viewedGamesSession.includes(gameId)) {
-                viewedGamesSession.push(gameId);
-                localStorage.setItem('madina_viewed_games', JSON.stringify(viewedGamesSession));
-                const gameRef = doc(db, "games", gameId);
-                updateDoc(gameRef, { views: increment(1) }).catch(e => {});
-                game.views = (game.views || 0) + 1;
+            const detailsModalForView = document.getElementById('details-modal');
+            const isAlreadyOpenForSameGame = currentDetailsGameId === gameId &&
+                detailsModalForView && !detailsModalForView.classList.contains('hidden');
+
+            // كل فتح فعلي جديد للتفاصيل يُحسب مرة واحدة، والعداد ذريّ في Firebase حتى لا تضيع زيارات الآخرين.
+            if (!isAlreadyOpenForSameGame) {
+                currentDetailsGameId = gameId;
+                game.views = Math.max(0, Number(game.views) || 0) + 1;
+                updateGameViewsInUI(gameId, game.views);
+                saveCachedGames(allGames);
+                updateDoc(doc(db, 'games', gameId), { views: increment(1) }).catch(error => {
+                    console.warn('تعذر حفظ مشاهدة اللعبة حالياً؛ سيعاد التحقق عند تحديث بيانات اللعبة:', error?.code || error);
+                });
             }
 
             document.getElementById('modal-title').innerText = game.title;
@@ -2011,6 +2092,8 @@
                 }
                 detailsModal.classList.add('hidden');
                 document.body.classList.remove('modal-active');
+                currentDetailsGameId = null;
+                saveCachedGames(allGames);
                 return;
             }
 
@@ -2138,6 +2221,7 @@
             }
 
             if (filtered.length === 0) {
+                syncVisibleViewCountListeners([]);
                 if (allGames.length === 0) {
                     grid.className = "w-full";
                     grid.innerHTML = `
@@ -2245,7 +2329,7 @@
 
                 const adminViewsBadgeHtml = isAdminLoggedIn ? `
                     <div class="absolute bottom-2 right-2 bg-black/70 backdrop-blur-md border border-slate-800 text-[10px] text-cyan-300 px-2.5 py-0.5 rounded-lg flex items-center gap-1 shadow">
-                        <i class="fa-solid fa-eye text-[9px]"></i> <span>${game.views || 0}</span>
+                        <i class="fa-solid fa-eye text-[9px]"></i> <span data-game-views="${game.id}">${Number(game.views) || 0}</span>
                     </div>
                 ` : '';
 
@@ -2287,6 +2371,9 @@
                     </div>
                 `;
             }).join('');
+
+            // أبقِ أرقام مشاهدات بطاقات الصفحة الحالية متزامنة مع Firestore دون إعادة تحميل الكتالوج كاملاً.
+            syncVisibleViewCountListeners(paginatedGames);
 
             if (totalPages > 1) {
                 let pagesHtml = '';
@@ -2630,6 +2717,44 @@
             document.getElementById('admin-form-title').innerText = "إضافة لعبة جديدة (جميع الحقول مطلوبة):";
             document.getElementById('save-game-btn').innerText = "🚀 نشر اللعبة رسمياً";
             document.getElementById('cancel-edit-btn').classList.add('hidden');
+        };
+
+        window.resetAllGameViews = async function() {
+            if (!isAdminLoggedIn) {
+                showToast('هذه العملية متاحة للمشرف فقط.');
+                return;
+            }
+            const confirmed = confirm('هل تريد تصفير مشاهدات جميع الألعاب؟\nسيتم جعل العدادات صفراً، ولن تتأثر أسماء الألعاب أو صورها أو بقية بياناتها.');
+            if (!confirmed) return;
+
+            const button = document.getElementById('reset-game-views-btn');
+            if (button) { button.disabled = true; button.textContent = 'جارٍ تصفير المشاهدات...'; }
+            try {
+                const snapshot = await getDocs(collection(db, 'games'));
+                const gameDocs = snapshot.docs;
+                for (let i = 0; i < gameDocs.length; i += 450) {
+                    const batch = writeBatch(db);
+                    gameDocs.slice(i, i + 450).forEach(gameDoc => {
+                        batch.update(gameDoc.ref, { views: 0 });
+                    });
+                    await batch.commit();
+                }
+
+                allGames.forEach(game => { game.views = 0; });
+                catalogFreshBuffer.forEach(game => { game.views = 0; });
+                try { localStorage.removeItem('madina_viewed_games'); } catch (error) {}
+                saveCachedGames(allGames);
+                filterAndRender();
+                showToast(`تم تصفير مشاهدات ${gameDocs.length} لعبة بنجاح ✅`);
+            } catch (error) {
+                console.error('Reset all game views failed:', error);
+                showToast('تعذر تصفير المشاهدات. تحقق من اتصال الإنترنت وصلاحيات المشرف.');
+            } finally {
+                if (button) {
+                    button.disabled = false;
+                    button.innerHTML = '<i class="fa-solid fa-rotate-left ml-1"></i> تصفير مشاهدات جميع الألعاب';
+                }
+            }
         };
 
         window.deleteGame = async function(gameId) {
