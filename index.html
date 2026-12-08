@@ -750,6 +750,9 @@
 
         let heroIndex = 0;
         let heroInterval = null;
+        // Keep the current hero DOM stable while Firebase appends background pages.
+        let heroLastRenderedGameId = '';
+        let heroLastThumbsSignature = '';
         let cart = JSON.parse(localStorage.getItem('madina_cart') || '[]');
         // حالة مؤقتة لرسالة نجاح الطلب، لا تُحفظ بين زيارات الموقع.
         let isShowingOrderSuccess = false;
@@ -1909,30 +1912,55 @@
 
         function renderHero() {
             const heroSection = document.getElementById('hero-section');
-            if (allGames.length === 0) { heroSection.classList.add('hidden'); return; }
+            if (!heroSection || allGames.length === 0) {
+                if (heroSection) heroSection.classList.add('hidden');
+                return;
+            }
             heroSection.classList.remove('hidden');
 
             const sortedByDate = [...allGames].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
             const featuredGames = sortedByDate.slice(0, 5);
+            if (!featuredGames.length) return;
 
             if (heroIndex >= featuredGames.length) heroIndex = 0;
             const current = featuredGames[heroIndex];
             const coverImg = current.coverImage || (current.images && current.images[0]) || current.image || 'https://via.placeholder.com/800x450';
-
-            document.getElementById('hero-bg').src = coverImg;
-            document.getElementById('hero-title').innerText = current.title;
-
+            const heroImage = document.getElementById('hero-bg');
+            const heroTitle = document.getElementById('hero-title');
             const timerBar = document.getElementById('hero-timer-bar');
-            timerBar.style.animation = 'none';
-            timerBar.offsetHeight;
-            timerBar.style.animation = 'progressAnimation 5s linear infinite';
+            const gameChanged = heroLastRenderedGameId !== current.id;
+
+            // Do not reassign the same image URL on every Firebase background-page update.
+            // Reassigning src forces some mobile browsers to flash/reload the hero cover.
+            if (heroImage && (heroImage.dataset.gameId !== current.id || heroImage.getAttribute('src') !== coverImg)) {
+                heroImage.dataset.gameId = current.id;
+                heroImage.referrerPolicy = 'no-referrer';
+                heroImage.decoding = 'async';
+                heroImage.src = coverImg;
+            }
+            if (heroTitle && heroTitle.textContent !== current.title) heroTitle.textContent = current.title;
+
+            // Restart the progress animation only when the displayed game actually changes.
+            if (timerBar && gameChanged) {
+                timerBar.style.animation = 'none';
+                void timerBar.offsetWidth;
+                timerBar.style.animation = 'progressAnimation 5s linear infinite';
+            }
+            heroLastRenderedGameId = current.id;
 
             const thumbs = document.getElementById('hero-thumbs');
-            thumbs.innerHTML = featuredGames.map((g, idx) => {
-                const thumbUrl = g.coverImage || (g.images && g.images[0]) || g.image || 'https://via.placeholder.com/100';
-                const isSelected = idx === heroIndex ? 'border-2 border-cyan-400 scale-105' : 'border border-slate-800 opacity-60 hover:opacity-100';
-                return `<img onclick="selectHero(${idx})" src="${thumbUrl}" class="w-11 h-11 rounded-xl object-cover cursor-pointer transition ${isSelected}">`;
-            }).join('');
+            if (!thumbs) return;
+            const thumbsSignature = featuredGames.map(game => `${game.id}|${game.coverImage || (game.images && game.images[0]) || game.image || ''}`).join('||');
+            if (thumbsSignature !== heroLastThumbsSignature) {
+                thumbs.innerHTML = featuredGames.map((game, idx) => {
+                    const thumbUrl = game.coverImage || (game.images && game.images[0]) || game.image || 'https://via.placeholder.com/100';
+                    return `<img data-hero-thumb-id="${String(game.id).replace(/[&<>"']/g, '')}" onclick="selectHero(${idx})" src="${thumbUrl}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-11 h-11 rounded-xl object-cover cursor-pointer transition">`;
+                }).join('');
+                heroLastThumbsSignature = thumbsSignature;
+            }
+            thumbs.querySelectorAll('img').forEach((image, idx) => {
+                image.className = `w-11 h-11 rounded-xl object-cover cursor-pointer transition ${idx === heroIndex ? 'border-2 border-cyan-400 scale-105' : 'border border-slate-800 opacity-60 hover:opacity-100'}`;
+            });
         }
 
         window.selectHero = function(idx) {
