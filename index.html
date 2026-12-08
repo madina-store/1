@@ -1171,6 +1171,59 @@
             }
         }
 
+        function escapeHtmlAttribute(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+
+        // يجمع روابط الغلاف واللقطات البديلة حتى لا تختفي صورة اللعبة إذا تعطل رابط واحد.
+        function getGameImageCandidates(game) {
+            const rawImages = [
+                game?.coverImage,
+                ...(Array.isArray(game?.images) ? game.images : (typeof game?.images === 'string' ? game.images.split(/\r?\n/) : [])),
+                game?.image
+            ];
+            const candidates = rawImages
+                .filter(value => typeof value === 'string')
+                .map(value => value.trim())
+                .filter(value => /^(https?:\/\/|data:image\/)/i.test(value));
+            return [...new Set(candidates)];
+        }
+
+        function getGameImageFallbackAttributes(candidates) {
+            const safeList = Array.isArray(candidates) ? candidates : [];
+            return `referrerpolicy="no-referrer" decoding="async" loading="lazy" data-image-fallbacks="${encodeURIComponent(JSON.stringify(safeList))}" data-image-fallback-index="0" onerror="window.handleGameImageFallback(this)"`;
+        }
+
+        // يحاول روابط الصور البديلة بالتتابع، ثم يعرض رمزاً محلياً بدلاً من أيقونة الصورة المكسورة.
+        window.handleGameImageFallback = function(imageElement) {
+            if (!imageElement) return;
+            let candidates = [];
+            try {
+                candidates = JSON.parse(decodeURIComponent(imageElement.dataset.imageFallbacks || '%5B%5D'));
+            } catch (error) {
+                candidates = [];
+            }
+
+            const nextIndex = Number(imageElement.dataset.imageFallbackIndex || 0) + 1;
+            if (Array.isArray(candidates) && nextIndex < candidates.length) {
+                imageElement.dataset.imageFallbackIndex = String(nextIndex);
+                imageElement.referrerPolicy = 'no-referrer';
+                imageElement.src = candidates[nextIndex];
+                return;
+            }
+
+            imageElement.onerror = null;
+            imageElement.style.display = 'none';
+            const parent = imageElement.parentElement;
+            if (parent && !parent.querySelector('.game-image-fallback')) {
+                const fallback = document.createElement('div');
+                fallback.className = 'game-image-fallback w-full flex flex-col items-center justify-center gap-2 text-slate-500 bg-[#080d16]';
+                fallback.style.minHeight = '220px';
+                fallback.innerHTML = '<i class="fa-regular fa-image text-4xl text-cyan-500/60"></i><span class="text-xs">تعذر تحميل صورة الغلاف</span>';
+                parent.appendChild(fallback);
+            }
+        };
+
         function renderCurrentGames() {
             renderCategoriesBar();
             renderHero();
@@ -1741,6 +1794,9 @@
 
             currentPage = 1;
             togglePlaceholderVisibility();
+            if (query.length > 0 && !catalogFullyLoaded && !catalogLoadingMore && catalogNextCursorDoc && navigator.onLine) {
+                loadRemainingGamePages(catalogNextCursorDoc, catalogLoadGeneration);
+            }
             filterAndRender();
         };
 
@@ -2062,11 +2118,14 @@
             document.getElementById('gallery-heading').innerHTML = `<i class="fa-regular fa-images"></i> لقطات الشاشة (${currentLightboxImages.length})`;
 
             const verticalGallery = document.getElementById('modal-gallery-vertical');
-            verticalGallery.innerHTML = currentLightboxImages.map((url, idx) => `
-                <div class="relative w-full rounded-2xl overflow-hidden border border-slate-800 bg-black cursor-pointer hover:border-cyan-400 transition group" onclick="openLightbox(${idx})">
-                    <img src="${url}" class="w-full h-auto object-cover max-h-80 group-hover:opacity-90 transition">
-                </div>
-            `).join('');
+            verticalGallery.innerHTML = currentLightboxImages.map((url, idx) => {
+                const fallbackCandidates = [url, ...currentLightboxImages.filter((item, itemIndex) => itemIndex !== idx)];
+                return `
+                    <div class="relative w-full rounded-2xl overflow-hidden border border-slate-800 bg-black cursor-pointer hover:border-cyan-400 transition group" onclick="openLightbox(${idx})">
+                        <img src="${url}" class="w-full h-auto object-cover max-h-80 group-hover:opacity-90 transition" ${getGameImageFallbackAttributes(fallbackCandidates)}>
+                    </div>
+                `;
+            }).join('');
 
             document.getElementById('modal-add-cart').onclick = (e) => {
                 addToCart(game.id, e);
@@ -2176,6 +2235,14 @@
         window.updateLightboxImage = function() {
             const imgElem = document.getElementById('lightbox-img');
             const counterElem = document.getElementById('lightbox-counter');
+            const lightboxCandidates = [
+                currentLightboxImages[currentLightboxIndex],
+                ...currentLightboxImages.filter((_, index) => index !== currentLightboxIndex)
+            ];
+            imgElem.referrerPolicy = 'no-referrer';
+            imgElem.dataset.imageFallbacks = encodeURIComponent(JSON.stringify(lightboxCandidates));
+            imgElem.dataset.imageFallbackIndex = '0';
+            imgElem.onerror = function() { window.handleGameImageFallback(imgElem); };
             imgElem.src = currentLightboxImages[currentLightboxIndex];
             counterElem.innerText = `صورة ${currentLightboxIndex + 1} من ${currentLightboxImages.length}`;
         };
@@ -2201,15 +2268,29 @@
             const grid = document.getElementById('games-grid');
             const paginationContainer = document.getElementById('pagination-container');
 
+            const normalizeSearchText = (value) => String(value || '')
+                .normalize('NFKD')
+                .toLowerCase()
+                .replace(/[\u200B-\u200D\uFEFF\u0640]/g, '')
+                .replace(/\p{Cf}/gu, '')
+                .replace(/\p{M}/gu, '')
+                .replace(/[^\p{L}\p{N}]+/gu, ' ')
+                .trim()
+                .replace(/\s+/g, ' ');
+            const normalizedQuery = normalizeSearchText(rawSearch);
+            const compactQuery = normalizedQuery.replace(/\s+/g, '');
+
             let filtered = allGames.filter(g => {
-                const normalizeSearchText = (value) => String(value || '')
-                    .normalize('NFKC')
-                    .toLocaleLowerCase()
-                    .replace(/[\u0640\u064B-\u065F\u0670]/g, '')
-                    .trim();
-                const titleNormalized = normalizeSearchText(g.title);
-                const queryNormalized = normalizeSearchText(rawSearch);
-                const matchSearch = !queryNormalized || titleNormalized.startsWith(queryNormalized);
+                const searchableFields = [g.title, g.name, g.searchKeywords, g.aliases]
+                    .flatMap(value => Array.isArray(value) ? value : [value])
+                    .filter(value => typeof value === 'string');
+                const searchableText = normalizeSearchText(searchableFields.join(' '));
+                const compactTitle = searchableText.replace(/\s+/g, '');
+                const queryWords = normalizedQuery.split(' ').filter(Boolean);
+                const matchSearch = !normalizedQuery ||
+                    searchableText.includes(normalizedQuery) ||
+                    compactTitle.includes(compactQuery) ||
+                    queryWords.every(word => searchableText.includes(word));
                 
                 let matchPlat = true;
                 if (selectedPlatform === "الكل") {
@@ -2222,7 +2303,7 @@
                     matchPlat = (g.platform && g.platform.includes(selectedPlatform));
                 }
 
-                let matchCat = isGameMatchingCategory(g, selectedCategory);
+                let matchCat = normalizedQuery ? true : isGameMatchingCategory(g, selectedCategory);
                 return matchSearch && matchPlat && matchCat;
             });
 
@@ -2259,8 +2340,8 @@
                             <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300">
                                 <i class="fa-solid fa-cloud-arrow-down animate-pulse"></i>
                             </div>
-                            <h3 class="text-cyan-300 font-black text-sm">جارٍ تحميل بقية الألعاب</h3>
-                            <p class="text-slate-400 text-xs">نبحث ضمن بقية صفحات المتجر، وستظهر النتائج فور اكتمال التحميل.</p>
+                            <h3 class="text-cyan-300 font-black text-sm">${rawSearch.length > 0 ? 'جارٍ البحث في بقية ألعاب المتجر' : 'جارٍ تحميل بقية الألعاب'}</h3>
+                            <p class="text-slate-400 text-xs">${rawSearch.length > 0 ? 'قد تكون اللعبة في الصفحات التي ما زالت تُحمّل؛ ستظهر النتيجة فور وصول بياناتها.' : 'نبحث ضمن بقية صفحات المتجر، وستظهر النتائج فور اكتمال التحميل.'}</p>
                         </div>
                     `;
                 } else if (rawSearch.length > 0) {
@@ -2319,7 +2400,11 @@
             const paginatedGames = filtered.slice(startIndex, endIndex);
 
             grid.innerHTML = paginatedGames.map(game => {
-                const coverImg = game.coverImage || (game.images && game.images[0]) || game.image || 'https://via.placeholder.com/400x250';
+                const imageCandidates = getGameImageCandidates(game);
+                const coverImg = imageCandidates[0] || '';
+                const coverImageHtml = coverImg
+                    ? `<img onclick="openDetailsModal('${game.id}')" src="${escapeHtmlAttribute(coverImg)}" alt="${escapeHtmlAttribute(game.title)}" class="w-full h-auto max-h-[320px] object-contain cursor-pointer group-hover:scale-102 transition duration-300" ${getGameImageFallbackAttributes(imageCandidates)}>`
+                    : `<div class="w-full min-h-[220px] flex items-center justify-center text-cyan-500/60 bg-[#080d16]"><i class="fa-regular fa-image text-4xl"></i></div>`;
                 const displayCat = game.category || (game.categories && game.categories[0]) || '';
                 
                 const isInCart = cart.some(item => item.id === game.id);
@@ -2352,7 +2437,7 @@
                 return `
                     <div class="${cardBorderClass} rounded-2xl overflow-hidden flex flex-col justify-between shadow-lg group relative transition-all duration-300 w-full">
                         <div class="relative bg-black/40 flex items-center justify-center min-h-[220px] sm:min-h-[260px] w-full">
-                            <img onclick="openDetailsModal('${game.id}')" src="${coverImg}" alt="${game.title}" class="w-full h-auto max-h-[320px] object-contain cursor-pointer group-hover:scale-102 transition duration-300">
+                            ${coverImageHtml}
                             ${cartActionBtnHtml}
                             ${adminViewsBadgeHtml}
                         </div>
