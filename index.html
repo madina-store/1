@@ -246,12 +246,12 @@
         <div id="live-search-results" class="hidden w-full overflow-hidden rounded-2xl border border-cyan-500/40 bg-[#090d16] shadow-[0_12px_35px_rgba(6,182,212,0.12)]">
             <div class="flex items-center justify-between gap-3 border-b border-slate-800 px-4 py-3">
                 <div class="flex items-center gap-2 min-w-0">
-                    <i class="fa-solid fa-magnifying-glass text-cyan-400"></i>
-                    <span id="live-search-heading" class="text-xs sm:text-sm font-black text-white truncate">نتائج البحث</span>
+                    <i class="fa-solid fa-images text-cyan-400"></i>
+                    <span id="live-search-heading" class="text-xs sm:text-sm font-black text-white truncate">ألعاب تطابق بحثك</span>
                 </div>
                 <span id="live-search-count" class="shrink-0 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-[10px] font-bold text-cyan-300"></span>
             </div>
-            <div id="live-search-list" onclick="handleLiveSearchResultClick(event)" class="max-h-[48vh] overflow-y-auto overscroll-contain divide-y divide-slate-800/80"></div>
+            <div id="live-search-list" onclick="handleLiveSearchResultClick(event)" class="grid grid-cols-2 sm:grid-cols-3 gap-2 p-2 max-h-[58vh] overflow-y-auto overscroll-contain"></div>
             <div id="live-search-loading" class="hidden border-t border-slate-800 px-4 py-2.5 text-center text-[10px] text-cyan-300">
                 <i class="fa-solid fa-spinner fa-spin ml-1"></i> يتم تحميل بقية الألعاب لإكمال النتائج...
             </div>
@@ -1202,9 +1202,9 @@
             return [...new Set(candidates)];
         }
 
-        function getGameImageFallbackAttributes(candidates) {
+        function getGameImageFallbackAttributes(candidates, fallbackMinHeight = '220px') {
             const safeList = Array.isArray(candidates) ? candidates : [];
-            return `referrerpolicy="no-referrer" decoding="async" loading="lazy" data-image-fallbacks="${encodeURIComponent(JSON.stringify(safeList))}" data-image-fallback-index="0" onerror="window.handleGameImageFallback(this)"`;
+            return `referrerpolicy="no-referrer" decoding="async" loading="lazy" data-fallback-min-height="${escapeHtmlAttribute(fallbackMinHeight)}" data-image-fallbacks="${encodeURIComponent(JSON.stringify(safeList))}" data-image-fallback-index="0" onerror="window.handleGameImageFallback(this)"`;
         }
 
         // يحاول روابط الصور البديلة بالتتابع، ثم يعرض رمزاً محلياً بدلاً من أيقونة الصورة المكسورة.
@@ -1231,7 +1231,7 @@
             if (parent && !parent.querySelector('.game-image-fallback')) {
                 const fallback = document.createElement('div');
                 fallback.className = 'game-image-fallback w-full flex flex-col items-center justify-center gap-2 text-slate-500 bg-[#080d16]';
-                fallback.style.minHeight = '220px';
+                fallback.style.minHeight = imageElement.dataset.fallbackMinHeight || '220px';
                 fallback.innerHTML = '<i class="fa-regular fa-image text-4xl text-cyan-500/60"></i><span class="text-xs">تعذر تحميل صورة الغلاف</span>';
                 parent.appendChild(fallback);
             }
@@ -2297,31 +2297,47 @@
             }
 
             panel.classList.remove('hidden');
-            heading.textContent = `نتائج تبدأ بـ "${rawQuery}"`;
+            heading.textContent = `ألعاب تبدأ بـ "${rawQuery}"`;
             count.textContent = `${results.length} لعبة`;
             const isCatalogPending = !catalogFullyLoaded && navigator.onLine;
             loading.classList.toggle('hidden', !isCatalogPending);
 
             if (!results.length) {
+                list.className = 'p-2 max-h-[58vh] overflow-y-auto overscroll-contain';
                 list.innerHTML = isCatalogPending
-                    ? '<div class="px-4 py-6 text-center text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin mb-2 block text-xl text-cyan-400"></i>نبحث في بقية ألعاب المتجر...</div>'
+                    ? '<div class="px-4 py-8 text-center text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin mb-2 block text-xl text-cyan-400"></i>نبحث في بقية ألعاب المتجر...</div>'
                     : (!navigator.onLine && !catalogFullyLoaded
-                        ? '<div class="px-4 py-6 text-center text-xs text-slate-400"><i class="fa-solid fa-wifi-slash mb-2 block text-xl text-amber-400"></i>الاتصال مقطوع؛ ستظهر بقية النتائج بعد عودة الإنترنت.</div>'
-                        : '<div class="px-4 py-6 text-center text-xs text-slate-400"><i class="fa-solid fa-gamepad mb-2 block text-xl text-slate-500"></i>لا توجد لعبة يبدأ اسمها بهذا الحرف أو النص.</div>');
+                        ? '<div class="px-4 py-8 text-center text-xs text-slate-400"><i class="fa-solid fa-wifi-slash mb-2 block text-xl text-amber-400"></i>الاتصال مقطوع؛ ستظهر بقية النتائج بعد عودة الإنترنت.</div>'
+                        : '<div class="px-4 py-8 text-center text-xs text-slate-400"><i class="fa-solid fa-gamepad mb-2 block text-2xl text-slate-500"></i>لا توجد لعبة يبدأ اسمها بهذا الحرف أو النص.</div>');
                 return;
             }
 
-            // نتائج البحث النصية خفيفة ولا تطلب صوراً إضافية، حتى تظهر بسرعة على الهواتف.
+            // بطاقات صور خفيفة: تستخدم غلاف اللعبة الموجود وروابطها البديلة فقط، بلا طلبات بيانات إضافية.
+            list.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2 p-2 max-h-[58vh] overflow-y-auto overscroll-contain';
             list.innerHTML = results.map(game => {
+                const gameId = escapeHtmlAttribute(game.id);
+                const title = escapeHtmlAttribute(game.title || game.name || 'لعبة بدون اسم');
                 const platform = escapeHtmlAttribute(game.platform || '');
                 const size = game.size ? `${escapeHtmlAttribute(game.size)} GB` : '';
-                return `<button type="button" data-live-search-game="${escapeHtmlAttribute(game.id)}" class="flex w-full items-center gap-3 px-3 py-3 text-right transition hover:bg-cyan-500/10 active:bg-cyan-500/15">
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-300"><i class="fa-solid fa-gamepad text-lg"></i></span>
-                    <span class="min-w-0 flex-1">
-                        <span class="block truncate text-xs sm:text-sm font-bold text-white">${escapeHtmlAttribute(game.title || game.name || 'لعبة بدون اسم')}</span>
-                        <span class="mt-1 flex items-center gap-2 text-[10px] text-slate-400">${platform ? `<span>${platform}</span>` : ''}${size ? `<span class="text-cyan-300 font-bold" dir="ltr">${size}</span>` : ''}</span>
-                    </span>
-                    <i class="fa-solid fa-chevron-left text-[10px] text-cyan-400"></i>
+                const candidates = getGameImageCandidates(game);
+                const cover = candidates[0] || '';
+                const imageHtml = cover
+                    ? `<img src="${escapeHtmlAttribute(cover)}" alt="${title}" class="block w-full h-full object-contain" style="width:100%;height:100%;object-fit:contain" ${getGameImageFallbackAttributes(candidates, '150px')}>`
+                    : `<div class="w-full h-full min-h-[150px] flex flex-col items-center justify-center gap-2 text-slate-500 bg-[#080d16]"><i class="fa-regular fa-image text-3xl text-cyan-500/60"></i><span class="text-[10px]">لا تتوفر صورة الغلاف</span></div>`;
+                const arabicSupport = getArabicSupportLabel(game.arabic);
+                return `<button type="button" data-live-search-game="${gameId}" class="group min-w-0 overflow-hidden rounded-xl border border-slate-800/90 bg-[#0b0f19] text-right shadow-md transition duration-200 hover:border-cyan-500/60 hover:shadow-[0_0_14px_rgba(6,182,212,0.12)] active:scale-[0.985]">
+                    <div class="relative w-full overflow-hidden bg-black/40 flex items-center justify-center" style="aspect-ratio:3/4;">
+                        ${imageHtml}
+                        ${platform ? `<span class="absolute top-1.5 right-1.5 rounded-lg border border-cyan-400/30 bg-[#06111dcc] px-2 py-1 text-[9px] font-black text-cyan-200">${platform}</span>` : ''}
+                    </div>
+                    <div class="p-2 space-y-1.5">
+                        <span class="block text-[11px] sm:text-xs font-black leading-relaxed text-white line-clamp-2">${title}</span>
+                        <div class="flex items-center justify-between gap-1 min-w-0">
+                            <span class="text-[10px] font-bold text-cyan-300" dir="ltr">${size}</span>
+                            ${arabicSupport ? `<span class="max-w-[65%] truncate text-[9px] font-bold ${arabicSupport.includes('لا تدعم') ? 'text-rose-300' : 'text-emerald-300'}">${escapeHtmlAttribute(arabicSupport)}</span>` : ''}
+                        </div>
+                        <span class="flex items-center justify-center gap-1 rounded-lg bg-cyan-500/10 px-2 py-1 text-[9px] font-bold text-cyan-300"><i class="fa-solid fa-circle-info"></i> عرض التفاصيل</span>
+                    </div>
                 </button>`;
             }).join('');
         }
