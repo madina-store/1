@@ -243,6 +243,19 @@
                 <input type="text" id="search-input" oninput="handleSearchInput()" onkeydown="handleSearchKeydown(event)" onfocus="togglePlaceholderVisibility()" onblur="togglePlaceholderVisibility()" class="bg-transparent absolute inset-0 w-full h-full pr-12 pl-5 text-sm text-white focus:outline-none z-10">
             </div>
         </div>
+        <div id="live-search-results" class="hidden w-full overflow-hidden rounded-2xl border border-cyan-500/40 bg-[#090d16] shadow-[0_12px_35px_rgba(6,182,212,0.12)]">
+            <div class="flex items-center justify-between gap-3 border-b border-slate-800 px-4 py-3">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i class="fa-solid fa-magnifying-glass text-cyan-400"></i>
+                    <span id="live-search-heading" class="text-xs sm:text-sm font-black text-white truncate">نتائج البحث</span>
+                </div>
+                <span id="live-search-count" class="shrink-0 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-[10px] font-bold text-cyan-300"></span>
+            </div>
+            <div id="live-search-list" onclick="handleLiveSearchResultClick(event)" class="max-h-[48vh] overflow-y-auto overscroll-contain divide-y divide-slate-800/80"></div>
+            <div id="live-search-loading" class="hidden border-t border-slate-800 px-4 py-2.5 text-center text-[10px] text-cyan-300">
+                <i class="fa-solid fa-spinner fa-spin ml-1"></i> يتم تحميل بقية الألعاب لإكمال النتائج...
+            </div>
+        </div>
 
         <!-- البنر الرئيسي -->
         <section id="hero-section" class="hidden relative rounded-3xl overflow-hidden border border-slate-900 bg-[#0b0f19] shadow-2xl group cursor-pointer w-full" onclick="openHeroDetails()">
@@ -1803,9 +1816,15 @@
         window.handleSearchKeydown = function(event) {
             if (event.key === 'Enter') {
                 const searchInputElem = document.getElementById('search-input');
-                if (searchInputElem) { searchInputElem.blur(); }
+                const query = searchInputElem ? searchInputElem.value.trim() : '';
+                if (searchInputElem) searchInputElem.blur();
+                if (query) {
+                    const resultsPanel = document.getElementById('live-search-results');
+                    if (resultsPanel) resultsPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    return;
+                }
                 const gamesAnchor = document.getElementById('games-anchor');
-                if (gamesAnchor) { gamesAnchor.scrollIntoView({ behavior: 'smooth' }); }
+                if (gamesAnchor) gamesAnchor.scrollIntoView({ behavior: 'smooth' });
             }
         };
 
@@ -2262,9 +2281,61 @@
             window.location.reload();
         };
 
+        function renderLiveSearchResults(results, normalizedQuery, rawQuery) {
+            const panel = document.getElementById('live-search-results');
+            const heading = document.getElementById('live-search-heading');
+            const count = document.getElementById('live-search-count');
+            const list = document.getElementById('live-search-list');
+            const loading = document.getElementById('live-search-loading');
+            if (!panel || !heading || !count || !list || !loading) return;
+
+            if (!normalizedQuery) {
+                panel.classList.add('hidden');
+                list.innerHTML = '';
+                loading.classList.add('hidden');
+                return;
+            }
+
+            panel.classList.remove('hidden');
+            heading.textContent = `نتائج تبدأ بـ "${rawQuery}"`;
+            count.textContent = `${results.length} لعبة`;
+            const isCatalogPending = !catalogFullyLoaded && navigator.onLine;
+            loading.classList.toggle('hidden', !isCatalogPending);
+
+            if (!results.length) {
+                list.innerHTML = isCatalogPending
+                    ? '<div class="px-4 py-6 text-center text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin mb-2 block text-xl text-cyan-400"></i>نبحث في بقية ألعاب المتجر...</div>'
+                    : (!navigator.onLine && !catalogFullyLoaded
+                        ? '<div class="px-4 py-6 text-center text-xs text-slate-400"><i class="fa-solid fa-wifi-slash mb-2 block text-xl text-amber-400"></i>الاتصال مقطوع؛ ستظهر بقية النتائج بعد عودة الإنترنت.</div>'
+                        : '<div class="px-4 py-6 text-center text-xs text-slate-400"><i class="fa-solid fa-gamepad mb-2 block text-xl text-slate-500"></i>لا توجد لعبة يبدأ اسمها بهذا الحرف أو النص.</div>');
+                return;
+            }
+
+            // نتائج البحث النصية خفيفة ولا تطلب صوراً إضافية، حتى تظهر بسرعة على الهواتف.
+            list.innerHTML = results.map(game => {
+                const platform = escapeHtmlAttribute(game.platform || '');
+                const size = game.size ? `${escapeHtmlAttribute(game.size)} GB` : '';
+                return `<button type="button" data-live-search-game="${escapeHtmlAttribute(game.id)}" class="flex w-full items-center gap-3 px-3 py-3 text-right transition hover:bg-cyan-500/10 active:bg-cyan-500/15">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-300"><i class="fa-solid fa-gamepad text-lg"></i></span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block truncate text-xs sm:text-sm font-bold text-white">${escapeHtmlAttribute(game.title || game.name || 'لعبة بدون اسم')}</span>
+                        <span class="mt-1 flex items-center gap-2 text-[10px] text-slate-400">${platform ? `<span>${platform}</span>` : ''}${size ? `<span class="text-cyan-300 font-bold" dir="ltr">${size}</span>` : ''}</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-left text-[10px] text-cyan-400"></i>
+                </button>`;
+            }).join('');
+        }
+
+        window.handleLiveSearchResultClick = function(event) {
+            const resultButton = event.target.closest('[data-live-search-game]');
+            if (!resultButton) return;
+            const gameId = resultButton.getAttribute('data-live-search-game');
+            if (gameId) window.openDetailsModal(gameId);
+        };
+
         window.filterAndRender = function() {
             const searchInputElem = document.getElementById('search-input');
-            const rawSearch = searchInputElem ? searchInputElem.value.trim().toLowerCase() : '';
+            const rawSearch = searchInputElem ? searchInputElem.value.trim() : '';
             const grid = document.getElementById('games-grid');
             const paginationContainer = document.getElementById('pagination-container');
 
@@ -2280,18 +2351,19 @@
             const normalizedQuery = normalizeSearchText(rawSearch);
             const compactQuery = normalizedQuery.replace(/\s+/g, '');
 
+            // البحث ذكي بالبادئة فقط: G يعرض الأسماء التي تبدأ بـ G،
+            // ولا يعرض لعبة لمجرد وجود الحرف G في وسط الاسم أو نهايته.
+            // تتم مطابقة اسم اللعبة الظاهر فقط، مع تجاهل حالة الأحرف والمسافات الزائدة.
             let filtered = allGames.filter(g => {
-                const searchableFields = [g.title, g.name, g.searchKeywords, g.aliases]
-                    .flatMap(value => Array.isArray(value) ? value : [value])
-                    .filter(value => typeof value === 'string');
-                const searchableText = normalizeSearchText(searchableFields.join(' '));
-                const compactTitle = searchableText.replace(/\s+/g, '');
-                const queryWords = normalizedQuery.split(' ').filter(Boolean);
-                const matchSearch = !normalizedQuery ||
-                    searchableText.includes(normalizedQuery) ||
-                    compactTitle.includes(compactQuery) ||
-                    queryWords.every(word => searchableText.includes(word));
-                
+                const primaryName = (typeof g.title === 'string' && g.title.trim()) ? g.title : g.name;
+                const searchableNames = (typeof primaryName === 'string' && primaryName.trim()) ? [primaryName] : [];
+                const matchSearch = !normalizedQuery || searchableNames.some(name => {
+                    const normalizedName = normalizeSearchText(name);
+                    if (!normalizedName) return false;
+                    const compactName = normalizedName.replace(/\s+/g, '');
+                    return normalizedName.startsWith(normalizedQuery) || compactName.startsWith(compactQuery);
+                });
+
                 let matchPlat = true;
                 if (selectedPlatform === "الكل") {
                     matchPlat = true;
@@ -2315,6 +2387,17 @@
                 filtered.sort((a, b) => (b.views || 0) - (a.views || 0));
             } else if (currentSort === 'alpha') {
                 filtered.sort((a, b) => a.title.localeCompare(b.title, 'ar'));
+            }
+
+            renderLiveSearchResults(filtered, normalizedQuery, rawSearch);
+            // أثناء البحث تظهر قائمة المطابقة المباشرة تحت خانة البحث، بلا تكرار النتائج
+            // في شبكة الكتالوج أو تقسيمها على صفحات. تعود الشبكة لطبيعتها عند مسح البحث.
+            if (normalizedQuery) {
+                grid.classList.add('hidden');
+                paginationContainer.classList.add('hidden');
+            } else {
+                grid.classList.remove('hidden');
+                paginationContainer.classList.remove('hidden');
             }
 
             if (filtered.length === 0) {
@@ -2384,12 +2467,14 @@
                         </div>
                     `;
                 }
+                grid.classList.toggle('hidden', Boolean(normalizedQuery));
                 paginationContainer.innerHTML = '';
                 saveStorefrontPreview();
                 return;
             }
 
             grid.className = "games-grid-layout";
+            grid.classList.toggle('hidden', Boolean(normalizedQuery));
 
             const totalPages = Math.ceil(filtered.length / gamesPerPage);
             if (currentPage > totalPages) currentPage = totalPages;
