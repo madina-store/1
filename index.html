@@ -1938,10 +1938,13 @@
         window.selectHero = function(idx) {
             heroIndex = idx;
             renderHero();
-            resetHeroTimer();
+            resetHeroTimer(true);
         };
 
-        function resetHeroTimer() {
+        // لا نعيد تشغيل مؤقت الشريط مع كل دفعة تحميل من Firebase؛
+        // حتى لا تبقى أحدث لعبة ثابتة أثناء تحميل الصفحات الخلفية.
+        function resetHeroTimer(forceRestart = false) {
+            if (heroInterval && !forceRestart) return;
             if (heroInterval) clearInterval(heroInterval);
             heroInterval = setInterval(() => {
                 const sortedByDate = [...allGames].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
@@ -2329,7 +2332,11 @@
                     ? `<img src="${escapeHtmlAttribute(cover)}" alt="${title}" class="block w-full h-full object-contain" style="width:100%;height:100%;object-fit:contain" ${getGameImageFallbackAttributes(candidates, '150px')}>`
                     : `<div class="w-full h-full min-h-[150px] flex flex-col items-center justify-center gap-2 text-slate-500 bg-[#080d16]"><i class="fa-regular fa-image text-3xl text-cyan-500/60"></i><span class="text-[10px]">لا تتوفر صورة الغلاف</span></div>`;
                 const arabicSupport = getArabicSupportLabel(game.arabic);
-                return `<button type="button" data-live-search-game="${gameId}" class="group min-w-0 overflow-hidden rounded-xl border border-slate-800/90 bg-[#0b0f19] text-right shadow-md transition duration-200 hover:border-cyan-500/60 hover:shadow-[0_0_14px_rgba(6,182,212,0.12)] active:scale-[0.985]">
+                const adminActions = isAdminLoggedIn ? `<div class="flex items-center gap-2 pt-1.5 border-t border-slate-800/80" data-live-admin-actions>
+                    <button type="button" data-live-admin-edit="${gameId}" class="flex-1 rounded-lg bg-cyan-500/10 px-2 py-2 text-[10px] font-black text-cyan-300 hover:bg-cyan-500/20" title="تعديل اللعبة"><i class="fa-solid fa-pen ml-1"></i> تعديل</button>
+                    <button type="button" data-live-admin-delete="${gameId}" class="flex-1 rounded-lg bg-rose-500/10 px-2 py-2 text-[10px] font-black text-rose-300 hover:bg-rose-500/20" title="حذف اللعبة"><i class="fa-solid fa-trash ml-1"></i> حذف</button>
+                </div>` : '';
+                return `<div role="button" tabindex="0" data-live-search-game="${gameId}" class="group min-w-0 overflow-hidden rounded-xl border border-slate-800/90 bg-[#0b0f19] text-right shadow-md transition duration-200 hover:border-cyan-500/60 hover:shadow-[0_0_14px_rgba(6,182,212,0.12)] active:scale-[0.985]">
                     <div class="relative w-full overflow-hidden bg-black/40 flex items-center justify-center" style="aspect-ratio:3/4;">
                         ${imageHtml}
                         ${platform ? `<span class="absolute top-1.5 right-1.5 rounded-lg border border-cyan-400/30 bg-[#06111dcc] px-2 py-1 text-[9px] font-black text-cyan-200">${platform}</span>` : ''}
@@ -2341,15 +2348,32 @@
                             ${arabicSupport ? `<span class="max-w-[65%] truncate text-[9px] font-bold ${arabicSupport.includes('لا تدعم') ? 'text-rose-300' : 'text-emerald-300'}">${escapeHtmlAttribute(arabicSupport)}</span>` : ''}
                         </div>
                         <span class="flex items-center justify-center gap-1 rounded-lg bg-cyan-500/10 px-2 py-1 text-[9px] font-bold text-cyan-300"><i class="fa-solid fa-circle-info"></i> عرض التفاصيل</span>
+                        ${adminActions}
                     </div>
-                </button>`;
+                </div>`;
             }).join('');
         }
 
         window.handleLiveSearchResultClick = function(event) {
-            const resultButton = event.target.closest('[data-live-search-game]');
-            if (!resultButton) return;
-            const gameId = resultButton.getAttribute('data-live-search-game');
+            const editButton = event.target.closest('[data-live-admin-edit]');
+            if (editButton) {
+                event.preventDefault();
+                event.stopPropagation();
+                if (isAdminLoggedIn) window.editGame(editButton.getAttribute('data-live-admin-edit'));
+                return;
+            }
+
+            const deleteButton = event.target.closest('[data-live-admin-delete]');
+            if (deleteButton) {
+                event.preventDefault();
+                event.stopPropagation();
+                if (isAdminLoggedIn) window.deleteGame(deleteButton.getAttribute('data-live-admin-delete'));
+                return;
+            }
+
+            const resultCard = event.target.closest('[data-live-search-game]');
+            if (!resultCard) return;
+            const gameId = resultCard.getAttribute('data-live-search-game');
             if (gameId) window.openDetailsModal(gameId);
         };
 
