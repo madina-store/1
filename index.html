@@ -65,6 +65,12 @@
         }
         .search-led-inner { position: relative; background: #090d16; border-radius: 9999px; z-index: 1; }
 
+        /* أثناء البحث اعرض خانة البحث والنتائج فقط، وأخفِ البنر والأقسام والفوتر مؤقتاً. */
+        main.search-mode { gap: 16px !important; }
+        main.search-mode > :not(.search-led-container):not(#live-search-results):not(#admin-panel) { display: none !important; }
+        body.search-mode > footer { display: none !important; }
+        #live-search-results .search-results-count-row { display: flex; align-items: center; justify-content: flex-start; padding: 10px 12px 0; }
+
         @keyframes animStylePulse { 0% { opacity: 0; transform: scale(0.88); } 15% { opacity: 1; transform: scale(1.03); } 25% { transform: scale(1); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.92); } }
         @keyframes animStyleSlideUp { 0% { opacity: 0; transform: translateY(10px); } 20% { opacity: 1; transform: translateY(0); } 80% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-10px); } }
         @keyframes animStyleGlowSlide { 0% { opacity: 0; transform: translateX(-12px); filter: blur(3px); } 20% { opacity: 1; transform: translateX(0); filter: blur(0); } 80% { opacity: 1; transform: translateX(0); filter: blur(0); } 100% { opacity: 0; transform: translateX(12px); filter: blur(3px); } }
@@ -244,12 +250,9 @@
             </div>
         </div>
         <div id="live-search-results" class="hidden w-full overflow-hidden rounded-2xl border border-cyan-500/40 bg-[#090d16] shadow-[0_12px_35px_rgba(6,182,212,0.12)]">
-            <div class="flex items-center justify-between gap-3 border-b border-slate-800 px-4 py-3">
-                <div class="flex items-center gap-2 min-w-0">
-                    <i class="fa-solid fa-images text-cyan-400"></i>
-                    <span id="live-search-heading" class="text-xs sm:text-sm font-black text-white truncate">ألعاب تطابق بحثك</span>
-                </div>
-                <span id="live-search-count" class="shrink-0 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-[10px] font-bold text-cyan-300"></span>
+            <div class="search-results-count-row">
+                <span id="live-search-heading" class="hidden" aria-hidden="true"></span>
+                <span id="live-search-count" class="shrink-0 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-[10px] font-bold text-cyan-300"></span>
             </div>
             <div id="live-search-list" onclick="handleLiveSearchResultClick(event)" class="grid grid-cols-2 sm:grid-cols-3 gap-2 p-2 max-h-[58vh] overflow-y-auto overscroll-contain"></div>
             <div id="live-search-loading" class="hidden border-t border-slate-800 px-4 py-2.5 text-center text-[10px] text-cyan-300">
@@ -2297,7 +2300,8 @@
             }
 
             panel.classList.remove('hidden');
-            heading.textContent = `ألعاب تبدأ بـ "${rawQuery}"`;
+            // نتائج نظيفة بلا عنوان متكرر مثل "ألعاب تبدأ بـ"؛ نكتفي بعدّاد صغير.
+            heading.textContent = '';
             count.textContent = `${results.length} لعبة`;
             const isCatalogPending = !catalogFullyLoaded && navigator.onLine;
             loading.classList.toggle('hidden', !isCatalogPending);
@@ -2366,6 +2370,12 @@
                 .replace(/\s+/g, ' ');
             const normalizedQuery = normalizeSearchText(rawSearch);
             const compactQuery = normalizedQuery.replace(/\s+/g, '');
+
+            // عند وجود بحث، اجعل الواجهة وضع نتائج مستقلاً: خانة البحث والبطاقات فقط.
+            const searchModeActive = Boolean(normalizedQuery);
+            const mainContent = document.querySelector('main');
+            if (mainContent) mainContent.classList.toggle('search-mode', searchModeActive);
+            document.body.classList.toggle('search-mode', searchModeActive);
 
             // البحث ذكي بالبادئة فقط: G يعرض الأسماء التي تبدأ بـ G،
             // ولا يعرض لعبة لمجرد وجود الحرف G في وسط الاسم أو نهايته.
