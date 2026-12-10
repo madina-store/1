@@ -91,33 +91,37 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .cyan-gradient-btn { background: linear-gradient(135deg, #38bdf8 0%, #06b6d4 100%); color: #05070b; }
 
-        /* عجلة حظ متجر المدينة: رسم Canvas خفيف بلا صور أو مكتبات إضافية */
-        #prize-wheel-section { position:relative; overflow:hidden; border:1px solid rgba(34,211,238,.42); border-radius:30px; padding:12px; background:radial-gradient(circle at 50% 0%,rgba(14,116,144,.2),transparent 55%),linear-gradient(145deg,#0d1422,#070a12 70%); box-shadow:0 14px 38px rgba(6,182,212,.10); transition:border-radius .25s ease, box-shadow .25s ease; }
-        #prize-wheel-section.is-expanded { border-radius:26px; padding:18px 14px; }
-        #wheel-toggle { width:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:right; border-radius:22px; padding:10px 12px; background:linear-gradient(110deg,rgba(8,145,178,.16),rgba(30,41,59,.58)); border:1px solid rgba(103,232,249,.18); }
-        #wheel-toggle:focus-visible { outline:2px solid #67e8f9; outline-offset:3px; }
-        #wheel-toggle-icon { width:48px; height:48px; flex:0 0 48px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:linear-gradient(145deg,#164e63,#172554); border:2px solid rgba(103,232,249,.65); color:#a5f3fc; font-size:23px; box-shadow:0 0 18px rgba(34,211,238,.2); }
-        #wheel-expanded-content { display:none; padding-top:14px; }
-        #prize-wheel-section.is-expanded #wheel-expanded-content { display:block; animation:wheelReveal .28s ease both; }
+        /* عجلة حظ متجر المدينة: تظهر فقط عند فتحها من الرمز الدائري في الهيدر */
+        #prize-wheel-section { display:none; position:relative; width:100%; margin-inline:auto; scroll-margin-top:88px; }
+        #prize-wheel-section.is-expanded { display:block; overflow:hidden; border:1px solid rgba(34,211,238,.46); border-radius:26px; padding:14px 12px 16px; background:radial-gradient(circle at 50% 0%,rgba(14,116,144,.2),transparent 55%),linear-gradient(145deg,#0d1422,#070a12 70%); box-shadow:0 14px 38px rgba(6,182,212,.12); animation:wheelReveal .28s ease both; }
+        #wheel-expanded-content { display:block; width:100%; min-width:0; padding:0; }
+        .wheel-close-row { display:flex; justify-content:flex-end; width:100%; margin:0 0 8px; }
+        #wheel-close-button:focus-visible, #header-wheel-shortcut:focus-visible { outline:2px solid #67e8f9; outline-offset:3px; }
+        #header-brand-row { gap:8px; flex:1 1 auto; min-width:0; justify-content:space-between; }
+        #secret-admin-trigger { flex:0 1 auto; }
+        #header-wheel-shortcut { width:42px; height:42px; min-width:42px; flex:0 0 42px; padding:3px; margin-inline-start:7px; }
+        #header-wheel-shortcut .wheel-shortcut-icon { display:block; width:32px; height:32px; flex:0 0 32px; overflow:visible; }
+        #header-wheel-shortcut .wheel-shortcut-glow { position:absolute; inset:-4px; border:1px solid rgba(103,232,249,.22); border-radius:50%; pointer-events:none; }
+        #header-wheel-shortcut[aria-expanded="true"] { border-color:#fbbf24; box-shadow:0 0 20px rgba(251,191,36,.28); }
+        #cart-btn-target { padding:7px 9px; gap:5px; }
         @keyframes wheelReveal { from { opacity:0; transform:translateY(-7px); } to { opacity:1; transform:translateY(0); } }
-        #prize-wheel-stage { position:relative; width:min(92vw,430px); aspect-ratio:1; margin:10px auto 14px; filter:drop-shadow(0 10px 22px rgba(0,0,0,.42)); }
-        #header-brand-row { gap:8px; }
-        #header-wheel-shortcut { min-height:42px; }
+        #prize-wheel-stage { position:relative; display:block; width:min(100%,430px); max-width:430px; aspect-ratio:1; margin:0 auto 16px; left:auto; right:auto; transform:none; box-sizing:border-box; filter:drop-shadow(0 10px 22px rgba(0,0,0,.42)); }
         @media (max-width:380px) {
-            #header-brand-row { gap:5px; }
-            #secret-admin-trigger { gap:7px; }
-            #secret-admin-trigger .store-logo-frame { width:40px; height:40px; }
-            #secret-admin-trigger h1 { font-size:14px; }
-            #secret-admin-trigger p { font-size:9px; }
-            #header-wheel-shortcut { padding:4px 5px; gap:4px; }
-            #header-wheel-shortcut .wheel-shortcut-icon { width:29px; height:29px; font-size:16px; }
-            #header-wheel-shortcut .wheel-shortcut-label { font-size:9px; }
-            #header-wheel-shortcut .wheel-shortcut-subtitle { display:none; }
-            #cart-btn-target { padding:7px 8px; gap:5px; }
+            #header-brand-row { gap:4px; }
+            #secret-admin-trigger { gap:6px; }
+            #secret-admin-trigger .store-logo-frame { width:39px; height:39px; }
+            #secret-admin-trigger h1 { font-size:13px; }
+            #secret-admin-trigger p { font-size:8px; }
+            #header-wheel-shortcut { width:38px; height:38px; min-width:38px; flex-basis:38px; margin-inline-start:4px; }
+            #header-wheel-shortcut .wheel-shortcut-icon { width:29px; height:29px; flex-basis:29px; }
+            #cart-btn-target { padding:6px 7px; gap:4px; }
         }
         @media (max-width:340px) {
             #secret-admin-trigger p { display:none; }
-            #header-wheel-shortcut .wheel-shortcut-label { font-size:8px; }
+            #secret-admin-trigger h1 { font-size:12px; }
+            #header-wheel-shortcut { width:35px; height:35px; min-width:35px; flex-basis:35px; }
+            #header-wheel-shortcut .wheel-shortcut-icon { width:27px; height:27px; flex-basis:27px; }
+            #cart-btn-target { padding:5px 6px; }
         }
         #prize-wheel-canvas { display:block; width:100%; height:100%; border-radius:50%; transform:rotate(0rad); transform-origin:50% 50%; }
         #prize-wheel-pointer { position:absolute; z-index:5; top:-4px; left:50%; transform:translateX(-50%); width:0; height:0; border-left:17px solid transparent; border-right:17px solid transparent; border-top:0; border-bottom:31px solid #f8fafc; filter:drop-shadow(0 3px 5px rgba(0,0,0,.75)); }
@@ -247,9 +251,17 @@
                     </div>
                 </div>
 
-                <button id="header-wheel-shortcut" type="button" aria-label="افتح عجلة الحظ" aria-expanded="false" class="group relative flex shrink-0 items-center gap-1 rounded-xl border border-cyan-300/70 bg-gradient-to-br from-cyan-500/25 via-blue-600/25 to-purple-600/30 px-2 py-1.5 text-cyan-100 shadow-[0_0_18px_rgba(34,211,238,.22)] transition hover:border-cyan-200 hover:shadow-[0_0_24px_rgba(34,211,238,.32)] active:scale-95">
-                    <span class="wheel-shortcut-icon relative flex h-8 w-8 items-center justify-center rounded-full border border-cyan-200/80 bg-cyan-300/20 text-lg text-cyan-100"><i class="fa-solid fa-gift"></i><span class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d]"></span></span>
-                    <span class="flex flex-col items-start leading-tight"><span class="wheel-shortcut-label text-[10px] font-black whitespace-nowrap">عجلة الحظ</span><span class="wheel-shortcut-subtitle text-[8px] font-bold text-cyan-200 whitespace-nowrap">جوائز مجانية</span></span>
+                <button id="header-wheel-shortcut" type="button" aria-label="فتح أو إغلاق عجلة الحظ" aria-expanded="false" aria-controls="prize-wheel-section" title="عجلة الحظ" class="group relative flex shrink-0 items-center justify-center rounded-full border-2 border-cyan-300/90 bg-gradient-to-br from-cyan-500/30 via-blue-600/35 to-purple-600/45 text-cyan-100 shadow-[0_0_16px_rgba(34,211,238,.28)] transition hover:border-cyan-100 hover:shadow-[0_0_24px_rgba(34,211,238,.42)] active:scale-95">
+                    <svg class="wheel-shortcut-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                        <circle cx="24" cy="24" r="19" fill="rgba(8,47,73,.82)" stroke="#a5f3fc" stroke-width="2.6"/>
+                        <circle cx="24" cy="24" r="14.5" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+                        <g stroke="#e0f2fe" stroke-width="2.2" stroke-linecap="round">
+                            <path d="M24 9.5V38.5M9.5 24H38.5M13.75 13.75L34.25 34.25M34.25 13.75L13.75 34.25"/>
+                        </g>
+                        <circle cx="24" cy="24" r="4.2" fill="#fbbf24" stroke="#fff7ed" stroke-width="1.4"/>
+                        <path d="M19 3.5L24 9L29 3.5" fill="#f8fafc" stroke="#67e8f9" stroke-width="1.4" stroke-linejoin="round"/>
+                    </svg>
+                    <span class="wheel-shortcut-glow" aria-hidden="true"></span>
                 </button>
             </div>
 
@@ -287,20 +299,14 @@
     <!-- المحتوى الرئيسي -->
     <main class="container mx-auto max-w-4xl px-4 py-5 flex-grow space-y-6 w-full">
 
-        <!-- عجلة حظ متجر المدينة -->
-        <section id="prize-wheel-section" class="w-full">
-            <button id="wheel-toggle" type="button" aria-expanded="false" aria-controls="wheel-expanded-content">
-                <span class="flex min-w-0 items-center gap-3">
-                    <span id="wheel-toggle-icon"><i class="fa-solid fa-gift"></i></span>
-                    <span class="min-w-0">
-                        <span class="block text-[11px] font-black text-cyan-300">عروض وجوائز متجر المدينة</span>
-                        <span class="mt-0.5 block text-lg font-black text-white">عجلة الحظ 🎡</span>
-                        <span class="mt-0.5 block text-[10px] text-slate-400">اضغط هنا لعرض العجلة والجوائز</span>
-                    </span>
-                </span>
-                <span class="shrink-0 rounded-full border border-fuchsia-400/30 bg-fuchsia-500/10 px-3 py-1.5 text-[10px] font-black text-fuchsia-200">جوائز حصرية</span>
-            </button>
+        <!-- عجلة حظ متجر المدينة: تُفتح من رمز العجلة الدائري في الهيدر -->
+        <section id="prize-wheel-section" class="w-full" aria-label="عجلة جوائز متجر المدينة">
             <div id="wheel-expanded-content">
+            <div class="wheel-close-row">
+                <button id="wheel-close-button" type="button" aria-label="إغلاق عجلة الحظ" class="inline-flex items-center gap-2 rounded-full border border-slate-600 bg-slate-950/90 px-4 py-2 text-xs font-black text-slate-200 shadow-lg transition hover:border-cyan-300 hover:text-white active:scale-95">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i> إغلاق العجلة
+                </button>
+            </div>
             <div id="prize-wheel-stage" aria-label="عجلة جوائز متجر المدينة">
                 <div id="prize-wheel-pointer"></div>
                 <canvas id="prize-wheel-canvas" width="560" height="560" role="img" aria-label="عجلة حظ تتضمن تسع جوائز"></canvas>
@@ -3170,7 +3176,7 @@
             { id: 'controller', label: 'يد تحكم تجارية مجانية', short: 'يد تحكم', icon: '🕹️', weight: 1, color: '#be123c' },
             { id: 'discount_10', label: 'خصم 10% على المشتريات', short: 'خصم 10%', icon: '🏷️', weight: 14, color: '#0369a1' },
             { id: 'discount_20', label: 'خصم 20% على المشتريات', short: 'خصم 20%', icon: '💎', weight: 6, color: '#9333ea' },
-            { id: 'better_luck', label: 'حظ أوفر في المرة القادمة', short: 'حظ أوفر', icon: '🍀', weight: 47, color: '#166534' }
+            { id: 'better_luck', label: 'حظ أوفر في المرة القادمة', short: 'حظ أوفر', icon: '🍀', weight: 47, color: '#050505' }
         ];
         const WHEEL_TOTAL_WEIGHT = WHEEL_PRIZES.reduce((sum, prize) => sum + prize.weight, 0);
         let wheelRotation = 0;
@@ -3233,15 +3239,16 @@
                     ctx.save();
                     ctx.translate(center, center);
                     ctx.rotate(mid);
-                    ctx.translate(radius * 0.65, 0);
+                    const isOneGameLabel = prize.id === 'one_game';
+                    ctx.translate(radius * (isOneGameLabel ? 0.57 : 0.65), 0);
                     if (Math.cos(mid) < 0) ctx.rotate(Math.PI);
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
                     ctx.fillStyle = '#ffffff';
-                    ctx.shadowColor = 'rgba(0,0,0,.9)';
-                    ctx.shadowBlur = 6;
+                    ctx.shadowColor = 'rgba(0,0,0,.95)';
+                    ctx.shadowBlur = 7;
                     ctx.direction = 'rtl';
-                    ctx.font = '900 34px Cairo, Arial, sans-serif';
+                    ctx.font = isOneGameLabel ? '900 27px Cairo, Arial, sans-serif' : '900 34px Cairo, Arial, sans-serif';
                     ctx.fillText(prize.short, 0, 0, Math.max(60, radius * 0.94));
                     ctx.restore();
                 }
@@ -3564,23 +3571,17 @@
             drawPrizeWheel();
             syncPrizeWheelLogo();
             const wheelSection = document.getElementById('prize-wheel-section');
-            const wheelToggle = document.getElementById('wheel-toggle');
+            const wheelShortcut = document.getElementById('header-wheel-shortcut');
             const toggleWheelPanel = (scrollToWheel = false) => {
-                if (!wheelSection || !wheelToggle) return;
+                if (!wheelSection) return;
                 const expanded = wheelSection.classList.toggle('is-expanded');
-                wheelToggle.setAttribute('aria-expanded', String(expanded));
-                const hint = wheelToggle.querySelector('span span span:last-child');
-                if (hint) hint.textContent = expanded ? 'اضغط لإخفاء العجلة' : 'اضغط هنا لعرض العجلة والجوائز';
-                const shortcut = document.getElementById('header-wheel-shortcut');
-                if (shortcut) shortcut.setAttribute('aria-expanded', String(expanded));
-                if (expanded && scrollToWheel) setTimeout(() => wheelSection.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+                if (wheelShortcut) wheelShortcut.setAttribute('aria-expanded', String(expanded));
+                if (expanded && scrollToWheel) {
+                    setTimeout(() => wheelSection.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+                }
             };
-            if (wheelSection && wheelToggle) wheelToggle.addEventListener('click', () => toggleWheelPanel(false));
-            document.getElementById('header-wheel-shortcut')?.addEventListener('click', () => {
-                if (!wheelSection || !wheelToggle) return;
-                if (!wheelSection.classList.contains('is-expanded')) toggleWheelPanel(true);
-                else wheelSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            });
+            if (wheelShortcut) wheelShortcut.addEventListener('click', () => toggleWheelPanel(true));
+            document.getElementById('wheel-close-button')?.addEventListener('click', () => toggleWheelPanel(false));
             const openButton = document.getElementById('wheel-open-entry');
             const customerEntry = document.getElementById('wheel-customer-entry');
             const canvas = document.getElementById('prize-wheel-canvas');
