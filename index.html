@@ -91,6 +91,23 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .cyan-gradient-btn { background: linear-gradient(135deg, #38bdf8 0%, #06b6d4 100%); color: #05070b; }
 
+        /* عجلة حظ متجر المدينة: رسم Canvas خفيف بلا صور أو مكتبات إضافية */
+        #prize-wheel-section { position:relative; overflow:hidden; border:1px solid rgba(34,211,238,.38); border-radius:26px; padding:18px 14px; background:radial-gradient(circle at 50% 0%,rgba(14,116,144,.22),transparent 55%),linear-gradient(145deg,#0d1422,#070a12 70%); box-shadow:0 14px 38px rgba(6,182,212,.09); }
+        #prize-wheel-stage { position:relative; width:min(78vw,330px); aspect-ratio:1; margin:10px auto 14px; filter:drop-shadow(0 10px 22px rgba(0,0,0,.42)); }
+        #prize-wheel-canvas { display:block; width:100%; height:100%; border-radius:50%; transform:rotate(0rad); transform-origin:50% 50%; }
+        #prize-wheel-pointer { position:absolute; z-index:5; top:-4px; left:50%; transform:translateX(-50%); width:0; height:0; border-left:17px solid transparent; border-right:17px solid transparent; border-top:0; border-bottom:31px solid #f8fafc; filter:drop-shadow(0 3px 5px rgba(0,0,0,.75)); }
+        #prize-wheel-pointer::after { content:''; position:absolute; left:-8px; top:6px; width:0; height:0; border-left:8px solid transparent; border-right:8px solid transparent; border-bottom:15px solid #06b6d4; }
+        #prize-wheel-center { position:absolute; z-index:4; top:50%; left:50%; transform:translate(-50%,-50%); width:68px; height:68px; border-radius:50%; border:4px solid #e2e8f0; background:linear-gradient(145deg,#111827,#020617); box-shadow:0 0 0 5px rgba(6,182,212,.45),0 0 26px rgba(34,211,238,.45); overflow:hidden; display:flex; align-items:center; justify-content:center; }
+        #prize-wheel-center img { width:100%; height:100%; object-fit:cover; }
+        #prize-wheel-center i { color:#67e8f9; font-size:25px; }
+        .wheel-prize-chip { min-width:0; border:1px solid rgba(71,85,105,.62); background:rgba(15,23,42,.72); border-radius:11px; padding:7px 8px; color:#e2e8f0; font-size:10px; font-weight:800; text-align:center; }
+        #wheel-result-card { border:1px solid rgba(250,204,21,.52); background:linear-gradient(145deg,rgba(120,53,15,.25),rgba(15,23,42,.92)); border-radius:18px; padding:14px; text-align:center; }
+        #wheel-code-input { direction:ltr; text-align:center; letter-spacing:2px; text-transform:uppercase; }
+        #wheel-code-history { max-height:230px; overflow:auto; }
+        .wheel-history-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; padding:9px 0; border-bottom:1px solid rgba(51,65,85,.55); font-size:11px; }
+        @media (prefers-reduced-motion: reduce) { #prize-wheel-canvas { transition-duration:.01ms !important; } }
+
+
         @keyframes flyToCart {
             0% { opacity: 1; transform: translate(0, 0) scale(1); }
             50% { opacity: 0.85; transform: translate(var(--dx), var(--dy)) scale(0.45) rotate(20deg); }
@@ -238,6 +255,61 @@
     <!-- المحتوى الرئيسي -->
     <main class="container mx-auto max-w-4xl px-4 py-5 flex-grow space-y-6 w-full">
 
+        <!-- عجلة حظ متجر المدينة -->
+        <section id="prize-wheel-section" class="w-full">
+            <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 text-cyan-300 text-xs font-black"><i class="fa-solid fa-gift"></i> عروض وجوائز متجر المدينة</div>
+                    <h2 class="mt-1 text-xl sm:text-2xl font-black text-white">عجلة الحظ 🎡</h2>
+                    <p class="mt-1 text-[10px] sm:text-xs text-slate-400">جرّب حظك واربح إحدى هدايا متجر المدينة</p>
+                </div>
+                <span class="shrink-0 rounded-full border border-fuchsia-400/30 bg-fuchsia-500/10 px-3 py-1.5 text-[10px] font-black text-fuchsia-200">جوائز حصرية</span>
+            </div>
+
+            <div id="prize-wheel-stage" aria-label="عجلة جوائز متجر المدينة">
+                <div id="prize-wheel-pointer"></div>
+                <canvas id="prize-wheel-canvas" width="560" height="560" role="img" aria-label="عجلة حظ تتضمن تسع جوائز"></canvas>
+                <div id="prize-wheel-center"><img id="prize-wheel-logo" src="" alt="شعار متجر المدينة" class="hidden"><i id="prize-wheel-logo-fallback" class="fa-solid fa-gamepad"></i></div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mb-4" id="wheel-prize-legend">
+                <div class="wheel-prize-chip">🎮 لعبة مجانية واحدة</div>
+                <div class="wheel-prize-chip">🎮 لعبتان مجانيتان</div>
+                <div class="wheel-prize-chip">🏆 ثلاث ألعاب مجانية</div>
+                <div class="wheel-prize-chip">🛠️ صيانة مجانية ليد التحكم</div>
+                <div class="wheel-prize-chip">💵 5,000 دينار عراقي</div>
+                <div class="wheel-prize-chip">🕹️ يد تحكم تجارية مجانية</div>
+                <div class="wheel-prize-chip">🏷️ خصم 10% على المشتريات</div>
+                <div class="wheel-prize-chip">💎 خصم 20% على المشتريات</div>
+                <div class="wheel-prize-chip col-span-2 sm:col-span-3">🍀 حظ أوفر في المرة القادمة</div>
+            </div>
+
+            <div class="text-center space-y-2">
+                <p class="text-[10px] text-slate-400">كل رمز يتيح محاولة واحدة فقط، وتُحفظ الجائزة للفائز.</p>
+                <button id="wheel-open-entry" type="button" class="w-full sm:w-auto min-w-[220px] rounded-xl bg-gradient-to-l from-cyan-400 to-blue-500 px-6 py-3 text-sm font-black text-slate-950 shadow-lg shadow-cyan-500/20">
+                    <i class="fa-solid fa-lock-open ml-2"></i> أدخل رمز المشاركة
+                </button>
+                <button id="wheel-admin-free-spin" type="button" class="hidden w-full sm:w-auto min-w-[220px] rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-6 py-3 text-sm font-black text-emerald-300">
+                    <i class="fa-solid fa-crown ml-2"></i> تدوير مجاني للمدير
+                </button>
+            </div>
+
+            <div id="wheel-customer-entry" class="hidden mt-4 rounded-2xl border border-cyan-500/25 bg-[#070c16]/90 p-3.5 space-y-2">
+                <label for="wheel-code-input" class="block text-center text-xs font-black text-cyan-200">أدخل رمز المشاركة الخاص بك لفتح العجلة</label>
+                <input id="wheel-code-input" type="text" maxlength="18" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="MDN-XXXXXX-XXXXXX" class="w-full rounded-xl border border-slate-700 bg-[#05070b] px-4 py-3 text-sm font-black text-white outline-none focus:border-cyan-400">
+                <button id="wheel-redeem-btn" type="button" class="w-full rounded-xl bg-cyan-500 px-4 py-3 text-xs font-black text-slate-950"><i class="fa-solid fa-ticket ml-1"></i> تحقق من الرمز ولف العجلة</button>
+                <p id="wheel-entry-message" class="hidden text-center text-[11px] font-bold text-amber-300"></p>
+            </div>
+
+            <div id="wheel-result-card" class="hidden mt-4">
+                <div class="text-3xl mb-2" id="wheel-result-icon">🎉</div>
+                <div class="text-xs font-bold text-amber-200">نتيجة عجلة الحظ</div>
+                <div id="wheel-result-title" class="mt-1 text-lg font-black text-white"></div>
+                <p id="wheel-result-description" class="mt-2 text-[11px] leading-6 text-slate-300"></p>
+            </div>
+            <div id="wheel-spin-status" class="hidden mt-3 text-center text-xs font-bold text-cyan-200"><i class="fa-solid fa-spinner fa-spin ml-1"></i> العجلة تدور... بالتوفيق!</div>
+        </section>
+
         <!-- شريط البحث الذكي -->
         <div class="search-led-container shadow-lg">
             <div class="search-led-inner px-5 py-3 flex items-center gap-3 relative">
@@ -358,6 +430,30 @@
                     <span class="text-emerald-400 text-xs font-bold">🟢 متصل بصلاحيات المشرف</span>
                     <button onclick="logoutAdmin()" class="text-red-400 text-xs hover:underline">تسجيل خروج</button>
                 </div>
+
+                <section id="admin-wheel-tools" class="rounded-2xl border border-amber-400/25 bg-gradient-to-br from-[#171323] to-[#080d16] p-3.5 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h4 class="text-sm font-black text-amber-200"><i class="fa-solid fa-ticket ml-1"></i> إدارة عجلة الحظ</h4>
+                            <p class="mt-1 text-[10px] text-slate-400">إنشاء رموز مشاركة خاصة ومتابعة الجوائز</p>
+                        </div>
+                        <span class="text-[10px] font-black text-emerald-300">للمدير فقط</span>
+                    </div>
+                    <button id="wheel-generate-code" type="button" class="w-full rounded-xl bg-gradient-to-l from-amber-300 to-yellow-500 px-4 py-3 text-xs font-black text-slate-950"><i class="fa-solid fa-plus ml-1"></i> إنشاء رمز مشاركة جديد</button>
+                    <div id="wheel-new-code-box" class="hidden rounded-xl border border-emerald-400/35 bg-emerald-500/5 p-3 space-y-2">
+                        <div class="text-[10px] font-bold text-emerald-300">الرمز الجديد — انسخه وأرسله للزبون:</div>
+                        <div class="flex items-center gap-2">
+                            <code id="wheel-new-code" class="flex-1 select-all rounded-lg bg-black/40 px-2 py-3 text-center text-sm font-black tracking-widest text-white"></code>
+                            <button id="wheel-copy-code" type="button" class="rounded-lg bg-cyan-500/15 px-3 py-3 text-cyan-200" title="نسخ الرمز"><i class="fa-solid fa-copy"></i></button>
+                        </div>
+                        <div id="wheel-new-prize" class="text-center text-xs font-black text-amber-200"></div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 border-t border-slate-700/60 pt-2">
+                        <span class="text-[11px] font-black text-slate-200">آخر رموز المشاركة</span>
+                        <button id="wheel-refresh-codes" type="button" class="text-[10px] font-bold text-cyan-300"><i class="fa-solid fa-rotate ml-1"></i> تحديث السجل</button>
+                    </div>
+                    <div id="wheel-code-history" class="text-[10px] text-slate-400">سجّل الدخول لعرض سجل الرموز.</div>
+                </section>
 
                 <div class="bg-[#05070b] border border-slate-800 rounded-xl p-3 space-y-2">
                     <label class="block text-xs font-bold text-cyan-400">
@@ -676,7 +772,7 @@
     <!-- سكربت فايربيس والمنطق البرمجي الآمن -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { initializeFirestore, enableIndexedDbPersistence, collection, onSnapshot, getDocs, query, orderBy, limit, startAfter, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment, writeBatch } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { initializeFirestore, enableIndexedDbPersistence, collection, onSnapshot, getDocs, query, orderBy, limit, startAfter, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment, writeBatch, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const firebaseConfig = {
@@ -1179,6 +1275,7 @@
                     console.warn('تعذر حفظ نسخة الشعار محلياً:', error);
                 }
             }
+            if (typeof syncPrizeWheelLogo === 'function') syncPrizeWheelLogo();
         }
 
         function restoreCachedLogo() {
@@ -3037,6 +3134,440 @@
             }
         };
 
+
+        // ========================= عجلة حظ متجر المدينة =========================
+        // تُحدد الجائزة عند إنشاء الرمز، فلا يستطيع الزبون تغيير النتيجة من المتصفح.
+        const WHEEL_PRIZES = [
+            { id: 'one_game', label: 'لعبة مجانية واحدة', short: 'لعبة واحدة', icon: '🎮', weight: 18, color: '#0e7490' },
+            { id: 'two_games', label: 'لعبتان مجانيتان', short: 'لعبتان', icon: '🎮', weight: 7, color: '#2563eb' },
+            { id: 'three_games', label: 'ثلاث ألعاب مجانية', short: '3 ألعاب', icon: '🏆', weight: 2, color: '#7c3aed' },
+            { id: 'controller_service', label: 'صيانة مجانية ليد التحكم', short: 'صيانة يد', icon: '🛠️', weight: 4, color: '#0f766e' },
+            { id: 'cash_5000', label: 'مكافأة نقدية بقيمة 5,000 دينار عراقي', short: '5,000 د.ع', icon: '💵', weight: 1, color: '#a16207' },
+            { id: 'controller', label: 'يد تحكم تجارية مجانية', short: 'يد تحكم', icon: '🕹️', weight: 1, color: '#be123c' },
+            { id: 'discount_10', label: 'خصم 10% على المشتريات', short: 'خصم 10%', icon: '🏷️', weight: 14, color: '#0369a1' },
+            { id: 'discount_20', label: 'خصم 20% على المشتريات', short: 'خصم 20%', icon: '💎', weight: 6, color: '#9333ea' },
+            { id: 'better_luck', label: 'حظ أوفر في المرة القادمة', short: 'حظ أوفر', icon: '🍀', weight: 47, color: '#166534' }
+        ];
+        const WHEEL_TOTAL_WEIGHT = WHEEL_PRIZES.reduce((sum, prize) => sum + prize.weight, 0);
+        let wheelRotation = 0;
+        let wheelIsSpinning = false;
+        let wheelPendingResult = null;
+        let wheelTickTimer = null;
+        let wheelAudioContext = null;
+
+        function wheelRandomInt(max) {
+            if (!Number.isSafeInteger(max) || max <= 0) throw new Error('invalid_random_range');
+            const bytes = new Uint32Array(1);
+            crypto.getRandomValues(bytes);
+            return Math.floor((bytes[0] / 4294967296) * max);
+        }
+
+        function chooseWeightedWheelPrize() {
+            let ticket = wheelRandomInt(WHEEL_TOTAL_WEIGHT);
+            for (const prize of WHEEL_PRIZES) {
+                if (ticket < prize.weight) return prize;
+                ticket -= prize.weight;
+            }
+            return WHEEL_PRIZES[WHEEL_PRIZES.length - 1];
+        }
+
+        function drawPrizeWheel() {
+            const canvas = document.getElementById('prize-wheel-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            const size = canvas.width;
+            const center = size / 2;
+            const radius = size / 2 - 12;
+            ctx.clearRect(0, 0, size, size);
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(center, center, radius + 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#07111e';
+            ctx.fill();
+            ctx.lineWidth = 10;
+            ctx.strokeStyle = '#67e8f9';
+            ctx.stroke();
+
+            let start = -Math.PI / 2;
+            WHEEL_PRIZES.forEach((prize, index) => {
+                const angle = Math.PI * 2 * prize.weight / WHEEL_TOTAL_WEIGHT;
+                const end = start + angle;
+                ctx.beginPath();
+                ctx.moveTo(center, center);
+                ctx.arc(center, center, radius - 8, start, end);
+                ctx.closePath();
+                ctx.fillStyle = prize.color;
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = 'rgba(226,232,240,.88)';
+                ctx.stroke();
+
+                if (angle >= 0.19) {
+                    const mid = start + angle / 2;
+                    ctx.save();
+                    ctx.translate(center, center);
+                    ctx.rotate(mid);
+                    ctx.translate(radius * 0.65, 0);
+                    if (Math.cos(mid) < 0) ctx.rotate(Math.PI);
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.shadowColor = 'rgba(0,0,0,.7)';
+                    ctx.shadowBlur = 4;
+                    const fontSize = angle < 0.42 ? 17 : 21;
+                    ctx.font = `900 ${fontSize}px Cairo, Arial, sans-serif`;
+                    ctx.fillText(prize.short, 0, 0, Math.max(42, radius * 0.78));
+                    ctx.restore();
+                }
+                start = end;
+            });
+
+            ctx.beginPath();
+            ctx.arc(center, center, 49, 0, Math.PI * 2);
+            ctx.fillStyle = '#020617';
+            ctx.fill();
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function syncPrizeWheelLogo() {
+            const image = document.getElementById('prize-wheel-logo');
+            const fallback = document.getElementById('prize-wheel-logo-fallback');
+            if (!image || !fallback) return;
+            const headerLogo = document.getElementById('store-logo-img');
+            const logoUrl = globalStoreLogo || (headerLogo && headerLogo.src) || '';
+            if (!logoUrl || logoUrl === window.location.href) return;
+            image.onload = () => { image.classList.remove('hidden'); fallback.classList.add('hidden'); };
+            image.onerror = () => { image.classList.add('hidden'); fallback.classList.remove('hidden'); };
+            image.src = logoUrl;
+        }
+
+        function getWheelAudio() {
+            try {
+                if (!wheelAudioContext) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return null;
+                    wheelAudioContext = new AudioCtx();
+                }
+                if (wheelAudioContext.state === 'suspended') wheelAudioContext.resume().catch(() => {});
+                return wheelAudioContext;
+            } catch (error) { return null; }
+        }
+
+        function playWheelTone(frequency, duration = 0.055, type = 'triangle', volume = 0.035, delay = 0) {
+            const audio = getWheelAudio();
+            if (!audio) return;
+            try {
+                const startAt = audio.currentTime + delay;
+                const oscillator = audio.createOscillator();
+                const gain = audio.createGain();
+                oscillator.type = type;
+                oscillator.frequency.setValueAtTime(frequency, startAt);
+                gain.gain.setValueAtTime(0.0001, startAt);
+                gain.gain.exponentialRampToValueAtTime(volume, startAt + 0.008);
+                gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+                oscillator.connect(gain);
+                gain.connect(audio.destination);
+                oscillator.start(startAt);
+                oscillator.stop(startAt + duration + 0.015);
+            } catch (error) { /* الصوت اختياري ولا يوقف الدوران */ }
+        }
+
+        function startWheelSound() {
+            if (wheelTickTimer) clearInterval(wheelTickTimer);
+            let tick = 0;
+            wheelTickTimer = setInterval(() => {
+                playWheelTone(620 + (tick % 4) * 85, 0.035, 'square', 0.018);
+                tick++;
+            }, 145);
+        }
+
+        function stopWheelSoundWithWin() {
+            if (wheelTickTimer) clearInterval(wheelTickTimer);
+            wheelTickTimer = null;
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, index) => playWheelTone(freq, 0.22, 'sine', 0.07, index * 0.13));
+        }
+
+        function normalizedWheelCode(value) {
+            return String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        }
+
+        async function hashWheelCode(value) {
+            if (!window.crypto?.subtle) throw new Error('secure_hash_unavailable');
+            const bytes = new TextEncoder().encode(normalizedWheelCode(value));
+            const digest = await crypto.subtle.digest('SHA-256', bytes);
+            return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+        }
+
+        function generateWheelCodeValue() {
+            const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            const bytes = new Uint8Array(12);
+            crypto.getRandomValues(bytes);
+            const token = Array.from(bytes, byte => alphabet[byte % alphabet.length]).join('');
+            return `MDN-${token.slice(0, 6)}-${token.slice(6)}`;
+        }
+
+        function setWheelEntryMessage(message, isError = true) {
+            const node = document.getElementById('wheel-entry-message');
+            if (!node) return;
+            node.textContent = message;
+            node.classList.remove('hidden', 'text-rose-300', 'text-amber-300', 'text-emerald-300');
+            node.classList.add(isError ? 'text-rose-300' : 'text-emerald-300');
+        }
+
+        function showWheelResult(prize, mode) {
+            const card = document.getElementById('wheel-result-card');
+            const icon = document.getElementById('wheel-result-icon');
+            const title = document.getElementById('wheel-result-title');
+            const description = document.getElementById('wheel-result-description');
+            if (!card || !icon || !title || !description) return;
+            icon.textContent = prize.icon || '🎉';
+            title.textContent = prize.label;
+            description.textContent = prize.id === 'better_luck'
+                ? 'شكراً لمشاركتك مع متجر المدينة. نتمنى لك حظاً أوفر في المرة القادمة!'
+                : (mode === 'admin'
+                    ? 'هذه نتيجة تدوير تجريبي للمدير. عند تسليم جائزة لزبون، اعتمد سجل رمز المشاركة في لوحة الإدارة.'
+                    : 'مبروك! احتفظ بهذه النتيجة وراجع متجر المدينة لاستلام جائزتك أو تفعيل الخصم.');
+            card.classList.remove('hidden');
+            card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function finishPrizeWheelSpin() {
+            if (!wheelIsSpinning || !wheelPendingResult) return;
+            wheelIsSpinning = false;
+            const canvas = document.getElementById('prize-wheel-canvas');
+            const status = document.getElementById('wheel-spin-status');
+            if (canvas) canvas.style.transition = 'none';
+            if (status) status.classList.add('hidden');
+            stopWheelSoundWithWin();
+            const pending = wheelPendingResult;
+            wheelPendingResult = null;
+            showWheelResult(pending.prize, pending.mode);
+            const redeemButton = document.getElementById('wheel-redeem-btn');
+            if (redeemButton) { redeemButton.disabled = false; redeemButton.innerHTML = '<i class="fa-solid fa-ticket ml-1"></i> تحقق من الرمز ولف العجلة'; }
+        }
+
+        function spinPrizeWheel(prize, mode = 'customer') {
+            if (wheelIsSpinning || !prize) return;
+            const index = WHEEL_PRIZES.findIndex(item => item.id === prize.id);
+            if (index < 0) return;
+            const canvas = document.getElementById('prize-wheel-canvas');
+            const status = document.getElementById('wheel-spin-status');
+            if (!canvas) return;
+
+            let cursor = -Math.PI / 2;
+            for (let i = 0; i < index; i++) cursor += Math.PI * 2 * WHEEL_PRIZES[i].weight / WHEEL_TOTAL_WEIGHT;
+            const selectedArc = Math.PI * 2 * prize.weight / WHEEL_TOTAL_WEIGHT;
+            const selectedMid = cursor + selectedArc / 2;
+            const fullTurn = Math.PI * 2;
+            const currentMod = ((wheelRotation % fullTurn) + fullTurn) % fullTurn;
+            const delta = ((-Math.PI / 2 - selectedMid - currentMod) % fullTurn + fullTurn) % fullTurn;
+            const target = wheelRotation + fullTurn * 6 + delta;
+
+            wheelIsSpinning = true;
+            wheelPendingResult = { prize, mode };
+            const resultCard = document.getElementById('wheel-result-card');
+            if (resultCard) resultCard.classList.add('hidden');
+            if (status) status.classList.remove('hidden');
+            const redeemButton = document.getElementById('wheel-redeem-btn');
+            if (redeemButton) { redeemButton.disabled = true; redeemButton.textContent = 'العجلة تدور...'; }
+
+            canvas.style.transition = 'none';
+            canvas.style.transform = `rotate(${wheelRotation}rad)`;
+            // احسب التخطيط قبل تفعيل الانتقال لضمان انطلاق الحركة على كل المتصفحات.
+            void canvas.offsetWidth;
+            canvas.style.transition = 'transform 6.2s cubic-bezier(.12,.72,.06,1)';
+            startWheelSound();
+            requestAnimationFrame(() => {
+                wheelRotation = target;
+                canvas.style.transform = `rotate(${target}rad)`;
+            });
+            canvas.addEventListener('transitionend', function onWheelEnd(event) {
+                if (event.propertyName !== 'transform') return;
+                canvas.removeEventListener('transitionend', onWheelEnd);
+                finishPrizeWheelSpin();
+            });
+            setTimeout(() => { if (wheelIsSpinning) finishPrizeWheelSpin(); }, 6900);
+        }
+
+        async function createCustomerWheelCode() {
+            if (!isAdminLoggedIn || !auth.currentUser) {
+                window.showToast('هذه الميزة متاحة لصاحب المتجر بعد تسجيل الدخول.');
+                return;
+            }
+            const button = document.getElementById('wheel-generate-code');
+            if (button) { button.disabled = true; button.textContent = 'يتم إنشاء الرمز...'; }
+            try {
+                const prize = chooseWeightedWheelPrize();
+                let token = generateWheelCodeValue();
+                let hash = await hashWheelCode(token);
+                const codeRef = doc(db, 'wheelCodes', hash);
+                // احتمالية التصادم ضئيلة جداً، ومع ذلك نتحقق قبل الحفظ.
+                const existing = await getDoc(codeRef);
+                if (existing.exists()) {
+                    token = generateWheelCodeValue();
+                    hash = await hashWheelCode(token);
+                }
+                await setDoc(doc(db, 'wheelCodes', hash), {
+                    code: token,
+                    prizeId: prize.id,
+                    prizeLabel: prize.label,
+                    weight: prize.weight,
+                    used: false,
+                    createdAt: serverTimestamp(),
+                    createdBy: auth.currentUser.uid
+                });
+
+                const box = document.getElementById('wheel-new-code-box');
+                const codeNode = document.getElementById('wheel-new-code');
+                const prizeNode = document.getElementById('wheel-new-prize');
+                if (codeNode) codeNode.textContent = token;
+                if (prizeNode) prizeNode.textContent = `الجائزة المخصصة لهذا الرمز: ${prize.label}`;
+                if (box) box.classList.remove('hidden');
+                window.showToast('تم إنشاء رمز مشاركة جديد. انسخه وأرسله للزبون.');
+                await loadAdminWheelCodes();
+            } catch (error) {
+                console.error('Wheel code creation failed:', error);
+                window.showToast('تعذر إنشاء الرمز. تحقق من اتصال Firebase وصلاحيات مجموعة wheelCodes.');
+            } finally {
+                if (button) { button.disabled = false; button.innerHTML = '<i class="fa-solid fa-plus ml-1"></i> إنشاء رمز مشاركة جديد'; }
+            }
+        }
+
+        async function loadAdminWheelCodes() {
+            const list = document.getElementById('wheel-code-history');
+            if (!list || !isAdminLoggedIn) return;
+            list.textContent = 'جارٍ تحميل سجل الرموز...';
+            try {
+                const codesQuery = query(collection(db, 'wheelCodes'), orderBy('createdAt', 'desc'), limit(12));
+                const snapshot = await getDocs(codesQuery);
+                if (snapshot.empty) {
+                    list.textContent = 'لا توجد رموز مشاركة حتى الآن.';
+                    return;
+                }
+                list.innerHTML = snapshot.docs.map((item) => {
+                    const data = item.data();
+                    const code = escapeHtmlAttribute(data.code || 'رمز غير متاح');
+                    const prize = escapeHtmlAttribute(data.prizeLabel || 'جائزة غير محددة');
+                    const status = data.used ? '<span class="text-emerald-300">مستخدم</span>' : '<span class="text-amber-300">لم يُستخدم</span>';
+                    return `<div class="wheel-history-row"><div class="min-w-0"><div class="font-black tracking-wider text-white">${code}</div><div class="mt-0.5 truncate text-slate-400">${prize}</div></div><div class="text-left">${status}</div></div>`;
+                }).join('');
+            } catch (error) {
+                console.error('Wheel code history failed:', error);
+                list.textContent = 'تعذر تحميل السجل. تأكد من قواعد Firestore الخاصة بعجلة الحظ.';
+            }
+        }
+
+        async function redeemWheelCode() {
+            if (wheelIsSpinning) return;
+            const input = document.getElementById('wheel-code-input');
+            const button = document.getElementById('wheel-redeem-btn');
+            const rawCode = input ? input.value : '';
+            const normalized = normalizedWheelCode(rawCode);
+            const message = document.getElementById('wheel-entry-message');
+            if (message) message.classList.add('hidden');
+            if (normalized.length !== 15 || !normalized.startsWith('MDN')) {
+                setWheelEntryMessage('أدخل رمز المشاركة بالشكل الصحيح: MDN-XXXXXX-XXXXXX');
+                return;
+            }
+            if (!navigator.onLine) {
+                setWheelEntryMessage('يلزم الاتصال بالإنترنت للتحقق من الرمز.');
+                return;
+            }
+            if (button) { button.disabled = true; button.textContent = 'جارٍ التحقق من الرمز...'; }
+            try {
+                const hash = await hashWheelCode(rawCode);
+                const codeRef = doc(db, 'wheelCodes', hash);
+                let prizeId = '';
+                await runTransaction(db, async (transaction) => {
+                    const snap = await transaction.get(codeRef);
+                    if (!snap.exists()) throw new Error('WHEEL_CODE_INVALID');
+                    const data = snap.data();
+                    if (data.used) throw new Error('WHEEL_CODE_USED');
+                    const approvedPrize = WHEEL_PRIZES.find(item => item.id === data.prizeId);
+                    if (!approvedPrize || data.prizeLabel !== approvedPrize.label) throw new Error('WHEEL_PRIZE_INVALID');
+                    transaction.update(codeRef, { used: true, redeemedAt: serverTimestamp() });
+                    prizeId = approvedPrize.id;
+                });
+                const prize = WHEEL_PRIZES.find(item => item.id === prizeId);
+                if (!prize) throw new Error('WHEEL_PRIZE_INVALID');
+                spinPrizeWheel(prize, 'customer');
+                if (input) input.value = '';
+                await loadAdminWheelCodesIfOwner();
+            } catch (error) {
+                console.error('Wheel code redemption failed:', error);
+                if (error.message === 'WHEEL_CODE_INVALID') setWheelEntryMessage('رمز المشاركة غير صحيح. راجع الرمز وحاول مجدداً.');
+                else if (error.message === 'WHEEL_CODE_USED') setWheelEntryMessage('هذا الرمز استُخدم من قبل ولا يمكن استخدامه مرة ثانية.');
+                else if (error.message === 'WHEEL_PRIZE_INVALID') setWheelEntryMessage('تعذر التحقق من الجائزة المرتبطة بالرمز. تواصل مع المتجر.');
+                else setWheelEntryMessage('تعذر التحقق من الرمز حالياً. تحقق من الإنترنت ثم أعد المحاولة.');
+            } finally {
+                if (button && !wheelIsSpinning) { button.disabled = false; button.innerHTML = '<i class="fa-solid fa-ticket ml-1"></i> تحقق من الرمز ولف العجلة'; }
+            }
+        }
+
+        async function loadAdminWheelCodesIfOwner() {
+            if (isAdminLoggedIn) await loadAdminWheelCodes();
+        }
+
+        async function copyGeneratedWheelCode() {
+            const code = document.getElementById('wheel-new-code')?.textContent || '';
+            if (!code) return;
+            try {
+                await navigator.clipboard.writeText(code);
+                window.showToast('تم نسخ رمز المشاركة بنجاح.');
+            } catch (error) {
+                window.showToast(`انسخ الرمز يدوياً: ${code}`);
+            }
+        }
+
+        function updateWheelAccess() {
+            const isAdmin = !!isAdminLoggedIn;
+            const customerButton = document.getElementById('wheel-open-entry');
+            const adminButton = document.getElementById('wheel-admin-free-spin');
+            const adminTools = document.getElementById('admin-wheel-tools');
+            if (customerButton) customerButton.classList.toggle('hidden', isAdmin);
+            if (adminButton) adminButton.classList.toggle('hidden', !isAdmin);
+            if (adminTools) adminTools.classList.toggle('hidden', !isAdmin);
+            const customerEntry = document.getElementById('wheel-customer-entry');
+            if (isAdmin && customerEntry) customerEntry.classList.add('hidden');
+            syncPrizeWheelLogo();
+        }
+
+        function initializePrizeWheelUI() {
+            drawPrizeWheel();
+            syncPrizeWheelLogo();
+            const openButton = document.getElementById('wheel-open-entry');
+            const customerEntry = document.getElementById('wheel-customer-entry');
+            const canvas = document.getElementById('prize-wheel-canvas');
+            if (openButton && customerEntry) openButton.addEventListener('click', () => {
+                customerEntry.classList.remove('hidden');
+                document.getElementById('wheel-code-input')?.focus({ preventScroll: true });
+                customerEntry.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
+            if (canvas && customerEntry) canvas.addEventListener('click', () => {
+                if (!isAdminLoggedIn) {
+                    customerEntry.classList.remove('hidden');
+                    customerEntry.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            });
+            document.getElementById('wheel-redeem-btn')?.addEventListener('click', redeemWheelCode);
+            document.getElementById('wheel-code-input')?.addEventListener('keydown', event => {
+                if (event.key === 'Enter') redeemWheelCode();
+            });
+            document.getElementById('wheel-admin-free-spin')?.addEventListener('click', () => {
+                if (!isAdminLoggedIn) return;
+                playWheelTone(440, .08, 'sine', .04);
+                spinPrizeWheel(chooseWeightedWheelPrize(), 'admin');
+            });
+            document.getElementById('wheel-generate-code')?.addEventListener('click', createCustomerWheelCode);
+            document.getElementById('wheel-copy-code')?.addEventListener('click', copyGeneratedWheelCode);
+            document.getElementById('wheel-refresh-codes')?.addEventListener('click', loadAdminWheelCodes);
+            updateWheelAccess();
+        }
+
         onAuthStateChanged(auth, (user) => {
             const loginBox = document.getElementById('admin-login-box');
             const dashboard = document.getElementById('admin-dashboard');
@@ -3055,7 +3586,11 @@
                 resetAdminForm();
             }
             filterAndRender();
+            updateWheelAccess();
+            if (user) loadAdminWheelCodes();
         });
+
+        initializePrizeWheelUI();
 
         let clickCount = 0;
         let clickTimer = null;
