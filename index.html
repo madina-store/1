@@ -824,6 +824,8 @@
             console.info('Firestore local persistence is unavailable in this tab:', error?.code || error);
         });
         const auth = getAuth(app);
+        // حساب الإدارة الوحيد المصرّح له بلوحة التحكم
+        const ADMIN_UID = "k0jzTR24BIXNlQ581Pw47FoOMHi1";
 
         const ALL_CATEGORIES = [
             "الكل",
@@ -3615,13 +3617,14 @@
             const loginBox = document.getElementById('admin-login-box');
             const dashboard = document.getElementById('admin-dashboard');
             const panel = document.getElementById('admin-panel');
-            
-            if (user) {
-                isAdminLoggedIn = true;
+            const isAuthorizedAdmin = !!user && user.uid === ADMIN_UID;
+
+            // مجرد تسجيل الدخول لا يمنح صلاحيات الإدارة؛ يجب مطابقة UID المعتمد.
+            isAdminLoggedIn = isAuthorizedAdmin;
+            if (isAuthorizedAdmin) {
                 if (loginBox) loginBox.classList.add('hidden');
                 if (dashboard) dashboard.classList.remove('hidden');
             } else {
-                isAdminLoggedIn = false;
                 if (panel && !panel.classList.contains('hidden')) {
                     if (loginBox) loginBox.classList.remove('hidden');
                 }
@@ -3630,7 +3633,7 @@
             }
             filterAndRender();
             updateWheelAccess();
-            if (user) loadAdminWheelCodes();
+            if (isAuthorizedAdmin) loadAdminWheelCodes();
         });
 
         initializePrizeWheelUI();
