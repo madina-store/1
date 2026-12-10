@@ -92,7 +92,14 @@
         .cyan-gradient-btn { background: linear-gradient(135deg, #38bdf8 0%, #06b6d4 100%); color: #05070b; }
 
         /* عجلة حظ متجر المدينة: رسم Canvas خفيف بلا صور أو مكتبات إضافية */
-        #prize-wheel-section { position:relative; overflow:hidden; border:1px solid rgba(34,211,238,.38); border-radius:26px; padding:18px 14px; background:radial-gradient(circle at 50% 0%,rgba(14,116,144,.22),transparent 55%),linear-gradient(145deg,#0d1422,#070a12 70%); box-shadow:0 14px 38px rgba(6,182,212,.09); }
+        #prize-wheel-section { position:relative; overflow:hidden; border:1px solid rgba(34,211,238,.42); border-radius:30px; padding:12px; background:radial-gradient(circle at 50% 0%,rgba(14,116,144,.2),transparent 55%),linear-gradient(145deg,#0d1422,#070a12 70%); box-shadow:0 14px 38px rgba(6,182,212,.10); transition:border-radius .25s ease, box-shadow .25s ease; }
+        #prize-wheel-section.is-expanded { border-radius:26px; padding:18px 14px; }
+        #wheel-toggle { width:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:right; border-radius:22px; padding:10px 12px; background:linear-gradient(110deg,rgba(8,145,178,.16),rgba(30,41,59,.58)); border:1px solid rgba(103,232,249,.18); }
+        #wheel-toggle:focus-visible { outline:2px solid #67e8f9; outline-offset:3px; }
+        #wheel-toggle-icon { width:48px; height:48px; flex:0 0 48px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:linear-gradient(145deg,#164e63,#172554); border:2px solid rgba(103,232,249,.65); color:#a5f3fc; font-size:23px; box-shadow:0 0 18px rgba(34,211,238,.2); }
+        #wheel-expanded-content { display:none; padding-top:14px; }
+        #prize-wheel-section.is-expanded #wheel-expanded-content { display:block; animation:wheelReveal .28s ease both; }
+        @keyframes wheelReveal { from { opacity:0; transform:translateY(-7px); } to { opacity:1; transform:translateY(0); } }
         #prize-wheel-stage { position:relative; width:min(78vw,330px); aspect-ratio:1; margin:10px auto 14px; filter:drop-shadow(0 10px 22px rgba(0,0,0,.42)); }
         #prize-wheel-canvas { display:block; width:100%; height:100%; border-radius:50%; transform:rotate(0rad); transform-origin:50% 50%; }
         #prize-wheel-pointer { position:absolute; z-index:5; top:-4px; left:50%; transform:translateX(-50%); width:0; height:0; border-left:17px solid transparent; border-right:17px solid transparent; border-top:0; border-bottom:31px solid #f8fafc; filter:drop-shadow(0 3px 5px rgba(0,0,0,.75)); }
@@ -257,31 +264,22 @@
 
         <!-- عجلة حظ متجر المدينة -->
         <section id="prize-wheel-section" class="w-full">
-            <div class="flex items-center justify-between gap-3">
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2 text-cyan-300 text-xs font-black"><i class="fa-solid fa-gift"></i> عروض وجوائز متجر المدينة</div>
-                    <h2 class="mt-1 text-xl sm:text-2xl font-black text-white">عجلة الحظ 🎡</h2>
-                    <p class="mt-1 text-[10px] sm:text-xs text-slate-400">جرّب حظك واربح إحدى هدايا متجر المدينة</p>
-                </div>
+            <button id="wheel-toggle" type="button" aria-expanded="false" aria-controls="wheel-expanded-content">
+                <span class="flex min-w-0 items-center gap-3">
+                    <span id="wheel-toggle-icon"><i class="fa-solid fa-gift"></i></span>
+                    <span class="min-w-0">
+                        <span class="block text-[11px] font-black text-cyan-300">عروض وجوائز متجر المدينة</span>
+                        <span class="mt-0.5 block text-lg font-black text-white">عجلة الحظ 🎡</span>
+                        <span class="mt-0.5 block text-[10px] text-slate-400">اضغط هنا لعرض العجلة والجوائز</span>
+                    </span>
+                </span>
                 <span class="shrink-0 rounded-full border border-fuchsia-400/30 bg-fuchsia-500/10 px-3 py-1.5 text-[10px] font-black text-fuchsia-200">جوائز حصرية</span>
-            </div>
-
+            </button>
+            <div id="wheel-expanded-content">
             <div id="prize-wheel-stage" aria-label="عجلة جوائز متجر المدينة">
                 <div id="prize-wheel-pointer"></div>
                 <canvas id="prize-wheel-canvas" width="560" height="560" role="img" aria-label="عجلة حظ تتضمن تسع جوائز"></canvas>
                 <div id="prize-wheel-center"><img id="prize-wheel-logo" src="" alt="شعار متجر المدينة" class="hidden"><i id="prize-wheel-logo-fallback" class="fa-solid fa-gamepad"></i></div>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mb-4" id="wheel-prize-legend">
-                <div class="wheel-prize-chip">🎮 لعبة مجانية واحدة</div>
-                <div class="wheel-prize-chip">🎮 لعبتان مجانيتان</div>
-                <div class="wheel-prize-chip">🏆 ثلاث ألعاب مجانية</div>
-                <div class="wheel-prize-chip">🛠️ صيانة مجانية ليد التحكم</div>
-                <div class="wheel-prize-chip">💵 5,000 دينار عراقي</div>
-                <div class="wheel-prize-chip">🕹️ يد تحكم تجارية مجانية</div>
-                <div class="wheel-prize-chip">🏷️ خصم 10% على المشتريات</div>
-                <div class="wheel-prize-chip">💎 خصم 20% على المشتريات</div>
-                <div class="wheel-prize-chip col-span-2 sm:col-span-3">🍀 حظ أوفر في المرة القادمة</div>
             </div>
 
             <div class="text-center space-y-2">
@@ -308,6 +306,7 @@
                 <p id="wheel-result-description" class="mt-2 text-[11px] leading-6 text-slate-300"></p>
             </div>
             <div id="wheel-spin-status" class="hidden mt-3 text-center text-xs font-bold text-cyan-200"><i class="fa-solid fa-spinner fa-spin ml-1"></i> العجلة تدور... بالتوفيق!</div>
+            </div>
         </section>
 
         <!-- شريط البحث الذكي -->
@@ -3190,8 +3189,9 @@
             ctx.stroke();
 
             let start = -Math.PI / 2;
+            const equalSlice = Math.PI * 2 / WHEEL_PRIZES.length;
             WHEEL_PRIZES.forEach((prize, index) => {
-                const angle = Math.PI * 2 * prize.weight / WHEEL_TOTAL_WEIGHT;
+                const angle = equalSlice;
                 const end = start + angle;
                 ctx.beginPath();
                 ctx.moveTo(center, center);
@@ -3215,7 +3215,7 @@
                     ctx.fillStyle = '#ffffff';
                     ctx.shadowColor = 'rgba(0,0,0,.7)';
                     ctx.shadowBlur = 4;
-                    const fontSize = angle < 0.42 ? 17 : 21;
+                    const fontSize = 19;
                     ctx.font = `900 ${fontSize}px Cairo, Arial, sans-serif`;
                     ctx.fillText(prize.short, 0, 0, Math.max(42, radius * 0.78));
                     ctx.restore();
@@ -3280,7 +3280,7 @@
             if (wheelTickTimer) clearInterval(wheelTickTimer);
             let tick = 0;
             wheelTickTimer = setInterval(() => {
-                playWheelTone(620 + (tick % 4) * 85, 0.035, 'square', 0.018);
+                playWheelTone(620 + (tick % 4) * 85, 0.05, 'square', 0.052);
                 tick++;
             }, 145);
         }
@@ -3288,7 +3288,7 @@
         function stopWheelSoundWithWin() {
             if (wheelTickTimer) clearInterval(wheelTickTimer);
             wheelTickTimer = null;
-            [523.25, 659.25, 783.99, 1046.5].forEach((freq, index) => playWheelTone(freq, 0.22, 'sine', 0.07, index * 0.13));
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, index) => playWheelTone(freq, 0.24, 'sine', 0.11, index * 0.13));
         }
 
         function normalizedWheelCode(value) {
@@ -3358,9 +3358,8 @@
             const status = document.getElementById('wheel-spin-status');
             if (!canvas) return;
 
-            let cursor = -Math.PI / 2;
-            for (let i = 0; i < index; i++) cursor += Math.PI * 2 * WHEEL_PRIZES[i].weight / WHEEL_TOTAL_WEIGHT;
-            const selectedArc = Math.PI * 2 * prize.weight / WHEEL_TOTAL_WEIGHT;
+            let cursor = -Math.PI / 2 + index * (Math.PI * 2 / WHEEL_PRIZES.length);
+            const selectedArc = Math.PI * 2 / WHEEL_PRIZES.length;
             const selectedMid = cursor + selectedArc / 2;
             const fullTurn = Math.PI * 2;
             const currentMod = ((wheelRotation % fullTurn) + fullTurn) % fullTurn;
@@ -3539,6 +3538,14 @@
         function initializePrizeWheelUI() {
             drawPrizeWheel();
             syncPrizeWheelLogo();
+            const wheelSection = document.getElementById('prize-wheel-section');
+            const wheelToggle = document.getElementById('wheel-toggle');
+            if (wheelSection && wheelToggle) wheelToggle.addEventListener('click', () => {
+                const expanded = wheelSection.classList.toggle('is-expanded');
+                wheelToggle.setAttribute('aria-expanded', String(expanded));
+                const hint = wheelToggle.querySelector('span span span:last-child');
+                if (hint) hint.textContent = expanded ? 'اضغط لإخفاء العجلة' : 'اضغط هنا لعرض العجلة والجوائز';
+            });
             const openButton = document.getElementById('wheel-open-entry');
             const customerEntry = document.getElementById('wheel-customer-entry');
             const canvas = document.getElementById('prize-wheel-canvas');
