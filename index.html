@@ -801,12 +801,11 @@
         </div>
     </div>
 
-    <!-- سكربت فايربيس والمنطق البرمجي الآمن -->
+    <!-- سكربت فايربيس ومنطق المتجر وعجلة الحظ المتوافق مع الخطة المجانية -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { initializeFirestore, enableIndexedDbPersistence, collection, onSnapshot, getDocs, query, orderBy, limit, startAfter, addDoc, deleteDoc, doc, setDoc, updateDoc, increment, writeBatch } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { initializeFirestore, enableIndexedDbPersistence, collection, onSnapshot, getDocs, query, orderBy, limit, startAfter, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment, writeBatch, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-        import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-functions.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDQTFgdCfoNjudmiz7N6NnZ6a48LGXN0YQ",
@@ -827,9 +826,7 @@
             console.info('Firestore local persistence is unavailable in this tab:', error?.code || error);
         });
         const auth = getAuth(app);
-        const functions = getFunctions(app, 'us-central1');
-        const createWheelVoucherCall = httpsCallable(functions, 'createWheelVoucher');
-        const redeemWheelVoucherCall = httpsCallable(functions, 'redeemWheelVoucher');
+        // إصدار متوافق مع خطة Firebase Spark: لا يستخدم Cloud Functions أو أي خدمة مدفوعة.
         // حساب الإدارة الوحيد المصرّح له بلوحة التحكم
         const ADMIN_UID = "k0jzTR24BIXNlQ581Pw47FoOMHi1";
 
@@ -3320,6 +3317,22 @@
             return String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
         }
 
+        // إنشاء رمز عشوائي قوي ثم تخزين بصمته فقط داخل Firestore.
+        function generateWheelCodeValue() {
+            const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            const bytes = new Uint8Array(12);
+            crypto.getRandomValues(bytes);
+            const token = Array.from(bytes, byte => alphabet[byte & 31]).join('');
+            return `MDN-${token.slice(0, 6)}-${token.slice(6)}`;
+        }
+
+        async function hashWheelCode(value) {
+            if (!window.crypto?.subtle) throw new Error('SECURE_HASH_UNAVAILABLE');
+            const bytes = new TextEncoder().encode(normalizedWheelCode(value));
+            const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+            return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+        }
+
         function setWheelEntryMessage(message, isError = true) {
             const node = document.getElementById('wheel-entry-message');
             if (!node) return;
@@ -3437,44 +3450,54 @@
                 window.showToast('الاتصال بالإنترنت غير متوفر. أعد الاتصال ثم حاول إنشاء الرمز.');
                 return;
             }
-            if (button) { button.disabled = true; button.textContent = 'يتم إنشاء الرمز بأمان...'; }
+            if (button) { button.disabled = true; button.textContent = 'يتم إنشاء الرمز...'; }
             try {
-                const response = await createWheelVoucherCall({ prizeId });
-                const token = response?.data?.token;
-                const prizeLabel = response?.data?.prizeLabel || prize.label;
-                if (!token) throw new Error('WHEEL_CREATE_RESPONSE_INVALID');
+                const token = generateWheelCodeValue();
+                const hash = await hashWheelCode(token);
+                const codeRef = doc(db, 'wheelCodes', hash);
+
+                // الإنشاء مشروط بأن المستند غير موجود. قواعد Firestore تسمح بهوية المدير فقط.
+                await runTransaction(db, async (transaction) => {
+                    const existing = await transaction.get(codeRef);
+                    if (existing.exists()) throw new Error('WHEEL_CODE_COLLISION');
+                    transaction.set(codeRef, {
+                        prizeId: prize.id,
+                        prizeLabel: prize.label,
+                        used: false,
+                        createdAt: serverTimestamp(),
+                        createdBy: auth.currentUser.uid
+                    });
+                });
+
                 const box = document.getElementById('wheel-new-code-box');
                 const codeNode = document.getElementById('wheel-new-code');
                 const prizeNode = document.getElementById('wheel-new-prize');
                 if (codeNode) codeNode.textContent = token;
-                if (prizeNode) prizeNode.textContent = `الجائزة المحددة لهذا الرمز: ${prizeLabel}`;
+                if (prizeNode) prizeNode.textContent = `الجائزة المحددة لهذا الرمز: ${prize.label}`;
                 if (box) box.classList.remove('hidden');
-                window.showToast('تم إنشاء الرمز. انسخه وأرسله للزبون.');
+                window.showToast('تم إنشاء رمز مشاركة جديد. انسخه وأرسله للزبون.');
             } catch (error) {
-                console.error('Wheel voucher creation failed [createWheelVoucher]:', {
+                console.error('Wheel code creation failed on Spark / Firestore:', {
                     code: error?.code || 'unknown',
-                    message: error?.message || '',
-                    details: error?.details || null
+                    message: error?.message || String(error),
+                    stack: error?.stack || ''
                 });
-                const code = String(error?.code || '').toLowerCase();
+                const code = String(error?.code || error?.message || '').toLowerCase();
                 if (code.includes('permission-denied') || code.includes('unauthenticated')) {
-                    window.showToast('لا تملك صلاحية إنشاء الرموز. تأكد من تسجيل الدخول بحساب الإدارة الصحيح.');
-                } else if (code.includes('not-found')) {
-                    window.showToast('دالة إنشاء الرموز غير منشورة في Firebase بعد. يجب نشر Cloud Functions أولاً.');
-                } else if (code.includes('unavailable') || code.includes('deadline-exceeded') || code.includes('network-request-failed')) {
-                    window.showToast('تعذر الوصول إلى خدمة الرموز. تحقق من الإنترنت ومن نشر الدالة السحابية.');
-                } else if (code.includes('failed-precondition')) {
-                    window.showToast('خدمة الرموز تحتاج إعداداً في Firebase قبل استخدامها.');
-                } else if (code.includes('internal')) {
-                    window.showToast('وصل طلب إنشاء الرمز إلى Firebase، لكن الخادم فشل في حفظه. نحتاج مراجعة سجل createWheelVoucher لمعرفة السبب المحدد.');
+                    window.showToast('حساب الإدارة لا يملك صلاحية إصدار الرمز. تأكد من تسجيل الدخول بحساب المدير الصحيح ومن نشر قواعد العجلة الجديدة.');
+                } else if (code.includes('unavailable') || code.includes('deadline-exceeded') || code.includes('network')) {
+                    window.showToast('تعذر الاتصال بقاعدة البيانات. تحقق من الإنترنت ثم أعد المحاولة.');
+                } else if (code.includes('secure_hash_unavailable')) {
+                    window.showToast('تعذر إنشاء بصمة آمنة للرمز. افتح المتجر من اتصال HTTPS ثم أعد المحاولة.');
+                } else if (code.includes('wheel_code_collision')) {
+                    window.showToast('حدث تطابق نادر للرمز. اضغط إنشاء مرة ثانية.');
                 } else {
-                    window.showToast(`تعذر إنشاء الرمز (${code || 'خطأ غير معروف'}). راجع اتصال Firebase ونشر الدالة.`);
+                    window.showToast('تعذر حفظ الرمز في Firestore. تأكد من نشر قواعد Spark الجديدة، ثم راجع Console لمعرفة رمز الخطأ.');
                 }
             } finally {
                 if (button) { button.disabled = false; button.innerHTML = '<i class="fa-solid fa-plus ml-1"></i> إنشاء رمز مشاركة جديد'; }
             }
         }
-
 
         async function redeemWheelCode() {
             if (wheelIsSpinning) return;
@@ -3493,21 +3516,34 @@
             }
             if (button) { button.disabled = true; button.textContent = 'جارٍ التحقق من الرمز...'; }
             try {
-                const response = await redeemWheelVoucherCall({ code: normalized });
-                const prizeId = response?.data?.prizeId;
+                const hash = await hashWheelCode(normalized);
+                const codeRef = doc(db, 'wheelCodes', hash);
+                let prizeId = '';
+                await runTransaction(db, async (transaction) => {
+                    const snap = await transaction.get(codeRef);
+                    if (!snap.exists()) throw new Error('WHEEL_CODE_INVALID');
+                    const data = snap.data();
+                    if (data.used === true) throw new Error('WHEEL_CODE_USED');
+                    const approvedPrize = WHEEL_PRIZES.find(item => item.id === data.prizeId);
+                    if (!approvedPrize || data.prizeLabel !== approvedPrize.label) throw new Error('WHEEL_PRIZE_INVALID');
+                    transaction.update(codeRef, { used: true, redeemedAt: serverTimestamp() });
+                    prizeId = approvedPrize.id;
+                });
                 const prize = WHEEL_PRIZES.find(item => item.id === prizeId);
                 if (!prize) throw new Error('WHEEL_PRIZE_INVALID');
                 spinPrizeWheel(prize, 'customer');
                 if (input) input.value = '';
             } catch (error) {
-                console.error('Wheel voucher redemption failed:', error);
-                const code = String(error?.code || '').toLowerCase();
-                if (code.includes('not-found') || code.includes('invalid-argument')) {
+                console.error('Wheel code redemption failed on Spark / Firestore:', error);
+                const code = String(error?.code || error?.message || '').toLowerCase();
+                if (code.includes('wheel_code_invalid') || code.includes('not-found')) {
                     setWheelEntryMessage('رمز المشاركة غير صحيح. راجع الرمز وحاول مجدداً.');
-                } else if (code.includes('already-exists')) {
+                } else if (code.includes('wheel_code_used') || code.includes('already-exists')) {
                     setWheelEntryMessage('هذا الرمز استُخدم من قبل ولا يمكن استخدامه مرة ثانية.');
-                } else if (code.includes('failed-precondition')) {
+                } else if (code.includes('wheel_prize_invalid') || code.includes('failed-precondition')) {
                     setWheelEntryMessage('تعذر التحقق من الجائزة المرتبطة بالرمز. تواصل مع المتجر.');
+                } else if (code.includes('permission-denied')) {
+                    setWheelEntryMessage('تعذر استخدام الرمز بسبب قواعد Firestore. تأكد من نشر قواعد العجلة الجديدة.');
                 } else {
                     setWheelEntryMessage('تعذر التحقق من الرمز حالياً. تحقق من الإنترنت ثم أعد المحاولة.');
                 }
@@ -3515,7 +3551,6 @@
                 if (button && !wheelIsSpinning) { button.disabled = false; button.innerHTML = '<i class="fa-solid fa-ticket ml-1"></i> تحقق من الرمز ولف العجلة'; }
             }
         }
-
 
         async function copyGeneratedWheelCode() {
             const code = document.getElementById('wheel-new-code')?.textContent || '';
