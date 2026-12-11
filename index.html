@@ -129,8 +129,8 @@
         #prize-wheel-center { position:absolute; z-index:4; top:50%; left:50%; transform:translate(-50%,-50%); width:78px; height:78px; border-radius:50%; border:4px solid #e2e8f0; background:linear-gradient(145deg,#111827,#020617); box-shadow:0 0 0 5px rgba(6,182,212,.45),0 0 26px rgba(34,211,238,.45); overflow:hidden; display:flex; align-items:center; justify-content:center; }
         #prize-wheel-center img { width:100%; height:100%; object-fit:cover; }
         #prize-wheel-center i { color:#67e8f9; font-size:25px; }
-        #prize-wheel-center.wheel-center-result { width:clamp(132px,35%,154px); height:auto; aspect-ratio:1; padding:9px; background:linear-gradient(145deg,#082f49,#020617); border-width:5px; border-color:#fef08a; box-shadow:0 0 0 6px rgba(250,204,21,.42),0 0 34px rgba(250,204,21,.5); }
-        #wheel-center-result-text { display:none; width:100%; max-width:100%; color:#fff; font-size:clamp(15px,4.4vw,20px); line-height:1.12; letter-spacing:.1px; font-weight:1000; text-align:center; white-space:pre-line; overflow-wrap:anywhere; text-wrap:balance; text-shadow:0 2px 5px rgba(0,0,0,.8); }
+        #prize-wheel-center.wheel-center-result { width:clamp(150px,42%,174px); height:auto; aspect-ratio:1; padding:9px; background:linear-gradient(145deg,#082f49,#020617); border-width:5px; border-color:#fef08a; box-shadow:0 0 0 6px rgba(250,204,21,.42),0 0 34px rgba(250,204,21,.5); }
+        #wheel-center-result-text { display:none; width:100%; max-width:100%; color:#fff; font-size:clamp(17px,5vw,23px); line-height:1.16; letter-spacing:.1px; font-weight:1000; text-align:center; white-space:pre-line; overflow-wrap:anywhere; text-wrap:balance; text-shadow:0 2px 5px rgba(0,0,0,.8); }
         #prize-wheel-center.wheel-center-result #wheel-center-result-text { display:block; }
         #prize-wheel-center.wheel-center-result img, #prize-wheel-center.wheel-center-result i { display:none !important; }
         .wheel-prize-chip { min-width:0; border:1px solid rgba(71,85,105,.62); background:rgba(15,23,42,.72); border-radius:11px; padding:7px 8px; color:#e2e8f0; font-size:10px; font-weight:800; text-align:center; }
@@ -320,7 +320,7 @@
                     <i class="fa-solid fa-lock-open ml-2"></i> أدخل رمز المشاركة
                 </button>
                 <button id="wheel-admin-free-spin" type="button" class="hidden w-full sm:w-auto min-w-[220px] rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-6 py-3 text-sm font-black text-emerald-300">
-                    <i class="fa-solid fa-crown ml-2"></i> معاينة الجائزة المحددة
+                    <i class="fa-solid fa-crown ml-2"></i> تدوير مجاني للمدير
                 </button>
             </div>
 
@@ -3213,8 +3213,9 @@
             ctx.stroke();
 
             let start = -Math.PI / 2;
-            WHEEL_PRIZES.forEach((prize) => {
-                const angle = Math.PI * 2 * prize.weight / WHEEL_TOTAL_WEIGHT;
+            const equalSlice = Math.PI * 2 / WHEEL_PRIZES.length;
+            WHEEL_PRIZES.forEach((prize, index) => {
+                const angle = equalSlice;
                 const end = start + angle;
                 ctx.beginPath();
                 ctx.moveTo(center, center);
@@ -3226,22 +3227,22 @@
                 ctx.strokeStyle = 'rgba(226,232,240,.88)';
                 ctx.stroke();
 
-                // Keep the old weighted appearance; skip text in tiny wedges to avoid clutter.
-                if (angle >= 0.19) {
+                {
                     const mid = start + angle / 2;
                     ctx.save();
                     ctx.translate(center, center);
                     ctx.rotate(mid);
                     ctx.translate(radius * 0.65, 0);
                     if (Math.cos(mid) < 0) ctx.rotate(Math.PI);
+                    ctx.direction = 'rtl';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
                     ctx.fillStyle = '#ffffff';
-                    ctx.shadowColor = 'rgba(0,0,0,.78)';
-                    ctx.shadowBlur = 5;
-                    const fontSize = angle < 0.42 ? 17 : 21;
-                    ctx.font = `900 ${fontSize}px Cairo, Arial, sans-serif`;
-                    ctx.fillText(prize.short, 0, 0, Math.max(42, radius * 0.78));
+                    ctx.shadowColor = 'rgba(0,0,0,.9)';
+                    ctx.shadowBlur = 6;
+                    ctx.direction = 'rtl';
+                    ctx.font = '900 34px Cairo, Arial, sans-serif';
+                    ctx.fillText(prize.short, 0, 0, Math.max(60, radius * 0.94));
                     ctx.restore();
                 }
                 start = end;
@@ -3384,12 +3385,11 @@
             const status = document.getElementById('wheel-spin-status');
             if (!canvas) return;
 
-            let cursor = -Math.PI / 2;
-            for (let i = 0; i < index; i++) {
-                cursor += Math.PI * 2 * WHEEL_PRIZES[i].weight / WHEEL_TOTAL_WEIGHT;
-            }
-            const selectedArc = Math.PI * 2 * prize.weight / WHEEL_TOTAL_WEIGHT;
-            const selectedMid = cursor + selectedArc / 2;
+            // The wheel returns to the original nine equal sectors shown in the reference design.
+            // The server still decides the voucher prize; this only aligns the pointer to its sector.
+            const equalSlice = Math.PI * 2 / WHEEL_PRIZES.length;
+            const cursor = -Math.PI / 2 + index * equalSlice;
+            const selectedMid = cursor + equalSlice / 2;
             const fullTurn = Math.PI * 2;
             const currentMod = ((wheelRotation % fullTurn) + fullTurn) % fullTurn;
             const delta = ((-Math.PI / 2 - selectedMid - currentMod) % fullTurn + fullTurn) % fullTurn;
@@ -3451,7 +3451,7 @@
                 if (box) box.classList.remove('hidden');
                 window.showToast('تم إنشاء الرمز. انسخه وأرسله للزبون.');
             } catch (error) {
-                console.error('Wheel voucher creation failed:', {
+                console.error('Wheel voucher creation failed [createWheelVoucher]:', {
                     code: error?.code || 'unknown',
                     message: error?.message || '',
                     details: error?.details || null
@@ -3466,7 +3466,7 @@
                 } else if (code.includes('failed-precondition')) {
                     window.showToast('خدمة الرموز تحتاج إعداداً في Firebase قبل استخدامها.');
                 } else if (code.includes('internal')) {
-                    window.showToast('خدمة إنشاء الرموز واجهت خطأ داخلياً. راجع سجلات Cloud Functions في Firebase.');
+                    window.showToast('وصل طلب إنشاء الرمز إلى Firebase، لكن الخادم فشل في حفظه. نحتاج مراجعة سجل createWheelVoucher لمعرفة السبب المحدد.');
                 } else {
                     window.showToast(`تعذر إنشاء الرمز (${code || 'خطأ غير معروف'}). راجع اتصال Firebase ونشر الدالة.`);
                 }
