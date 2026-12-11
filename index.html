@@ -129,8 +129,8 @@
         #prize-wheel-center { position:absolute; z-index:4; top:50%; left:50%; transform:translate(-50%,-50%); width:78px; height:78px; border-radius:50%; border:4px solid #e2e8f0; background:linear-gradient(145deg,#111827,#020617); box-shadow:0 0 0 5px rgba(6,182,212,.45),0 0 26px rgba(34,211,238,.45); overflow:hidden; display:flex; align-items:center; justify-content:center; }
         #prize-wheel-center img { width:100%; height:100%; object-fit:cover; }
         #prize-wheel-center i { color:#67e8f9; font-size:25px; }
-        #prize-wheel-center.wheel-center-result { width:120px; height:120px; padding:7px; background:linear-gradient(145deg,#082f49,#020617); border-color:#fef08a; box-shadow:0 0 0 5px rgba(250,204,21,.38),0 0 30px rgba(250,204,21,.42); }
-        #wheel-center-result-text { display:none; color:#fff; font-size:clamp(9px,2.35vw,12px); line-height:1.25; font-weight:900; text-align:center; white-space:pre-line; overflow-wrap:anywhere; }
+        #prize-wheel-center.wheel-center-result { width:clamp(132px,35%,154px); height:auto; aspect-ratio:1; padding:9px; background:linear-gradient(145deg,#082f49,#020617); border-width:5px; border-color:#fef08a; box-shadow:0 0 0 6px rgba(250,204,21,.42),0 0 34px rgba(250,204,21,.5); }
+        #wheel-center-result-text { display:none; width:100%; max-width:100%; color:#fff; font-size:clamp(15px,4.4vw,20px); line-height:1.12; letter-spacing:.1px; font-weight:1000; text-align:center; white-space:pre-line; overflow-wrap:anywhere; text-wrap:balance; text-shadow:0 2px 5px rgba(0,0,0,.8); }
         #prize-wheel-center.wheel-center-result #wheel-center-result-text { display:block; }
         #prize-wheel-center.wheel-center-result img, #prize-wheel-center.wheel-center-result i { display:none !important; }
         .wheel-prize-chip { min-width:0; border:1px solid rgba(71,85,105,.62); background:rgba(15,23,42,.72); border-radius:11px; padding:7px 8px; color:#e2e8f0; font-size:10px; font-weight:800; text-align:center; }
@@ -3177,16 +3177,17 @@
         // تُحدد الجائزة عند إنشاء الرمز، فلا يستطيع الزبون تغيير النتيجة من المتصفح.
         // الجوائز ثابتة: يختار المدير الجائزة عند إصدار الرمز، ولا يجري أي سحب عشوائي للزبون.
         const WHEEL_PRIZES = [
-            { id: 'one_game', label: 'لعبة مجانية واحدة', short: 'لعبة واحدة', icon: '🎮', color: '#0e7490' },
-            { id: 'two_games', label: 'لعبتان مجانيتان', short: 'لعبتان', icon: '🎮', color: '#2563eb' },
-            { id: 'three_games', label: 'ثلاث ألعاب مجانية', short: '3 ألعاب', icon: '🏆', color: '#7c3aed' },
-            { id: 'controller_service', label: 'صيانة مجانية ليد التحكم', short: 'صيانة يد', icon: '🛠️', color: '#0f766e' },
-            { id: 'cash_5000', label: '5,000 دينار لشراء الألعاب فقط', short: '5,000 د.ع', icon: '💵', color: '#a16207' },
-            { id: 'controller', label: 'يد تحكم PS4', short: 'يد تحكم PS4', icon: '🕹️', color: '#be123c' },
-            { id: 'discount_10', label: 'خصم 10% على المشتريات', short: 'خصم 10%', icon: '🏷️', color: '#0369a1' },
-            { id: 'discount_20', label: 'خصم 20% على المشتريات', short: 'خصم 20%', icon: '💎', color: '#9333ea' },
-            { id: 'better_luck', label: 'حظ أوفر في المرة القادمة', short: 'حظ أوفر', icon: '🍀', color: '#050505' }
+            { id: 'one_game', label: 'لعبة مجانية واحدة', short: 'لعبة واحدة', icon: '🎮', weight: 18, color: '#0e7490' },
+            { id: 'two_games', label: 'لعبتان مجانيتان', short: 'لعبتان', icon: '🎮', weight: 7, color: '#2563eb' },
+            { id: 'three_games', label: 'ثلاث ألعاب مجانية', short: '3 ألعاب', icon: '🏆', weight: 2, color: '#7c3aed' },
+            { id: 'controller_service', label: 'صيانة مجانية ليد التحكم', short: 'صيانة يد', icon: '🛠️', weight: 4, color: '#0f766e' },
+            { id: 'cash_5000', label: '5,000 دينار لشراء الألعاب فقط', short: '5,000 د.ع', icon: '💵', weight: 1, color: '#a16207' },
+            { id: 'controller', label: 'يد تحكم PS4', short: 'يد تحكم PS4', icon: '🕹️', weight: 1, color: '#be123c' },
+            { id: 'discount_10', label: 'خصم 10% على المشتريات', short: 'خصم 10%', icon: '🏷️', weight: 14, color: '#0369a1' },
+            { id: 'discount_20', label: 'خصم 20% على المشتريات', short: 'خصم 20%', icon: '💎', weight: 6, color: '#9333ea' },
+            { id: 'better_luck', label: 'حظ أوفر في المرة القادمة', short: 'حظ أوفر', icon: '🍀', weight: 47, color: '#166534' }
         ];
+        const WHEEL_TOTAL_WEIGHT = WHEEL_PRIZES.reduce((sum, prize) => sum + prize.weight, 0);
         let wheelRotation = 0;
         let wheelIsSpinning = false;
         let wheelPendingResult = null;
@@ -3212,9 +3213,8 @@
             ctx.stroke();
 
             let start = -Math.PI / 2;
-            const equalSlice = Math.PI * 2 / WHEEL_PRIZES.length;
-            WHEEL_PRIZES.forEach((prize, index) => {
-                const angle = equalSlice;
+            WHEEL_PRIZES.forEach((prize) => {
+                const angle = Math.PI * 2 * prize.weight / WHEEL_TOTAL_WEIGHT;
                 const end = start + angle;
                 ctx.beginPath();
                 ctx.moveTo(center, center);
@@ -3226,22 +3226,22 @@
                 ctx.strokeStyle = 'rgba(226,232,240,.88)';
                 ctx.stroke();
 
-                {
+                // Keep the old weighted appearance; skip text in tiny wedges to avoid clutter.
+                if (angle >= 0.19) {
                     const mid = start + angle / 2;
                     ctx.save();
                     ctx.translate(center, center);
                     ctx.rotate(mid);
-                    const isOneGameLabel = prize.id === 'one_game';
-                    ctx.translate(radius * (isOneGameLabel ? 0.57 : 0.65), 0);
+                    ctx.translate(radius * 0.65, 0);
                     if (Math.cos(mid) < 0) ctx.rotate(Math.PI);
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
                     ctx.fillStyle = '#ffffff';
-                    ctx.shadowColor = 'rgba(0,0,0,.95)';
-                    ctx.shadowBlur = 7;
-                    ctx.direction = 'rtl';
-                    ctx.font = isOneGameLabel ? '900 27px Cairo, Arial, sans-serif' : '900 34px Cairo, Arial, sans-serif';
-                    ctx.fillText(prize.short, 0, 0, Math.max(60, radius * 0.94));
+                    ctx.shadowColor = 'rgba(0,0,0,.78)';
+                    ctx.shadowBlur = 5;
+                    const fontSize = angle < 0.42 ? 17 : 21;
+                    ctx.font = `900 ${fontSize}px Cairo, Arial, sans-serif`;
+                    ctx.fillText(prize.short, 0, 0, Math.max(42, radius * 0.78));
                     ctx.restore();
                 }
                 start = end;
@@ -3366,7 +3366,12 @@
             stopWheelSoundWithWin();
             const pending = wheelPendingResult;
             wheelPendingResult = null;
-            showWheelResult(pending.prize, pending.mode);
+            const wheelSection = document.getElementById('prize-wheel-section');
+            if (wheelSection?.classList.contains('is-expanded')) {
+                showWheelResult(pending.prize, pending.mode);
+            } else {
+                resetWheelCenterResult();
+            }
             const redeemButton = document.getElementById('wheel-redeem-btn');
             if (redeemButton) { redeemButton.disabled = false; redeemButton.innerHTML = '<i class="fa-solid fa-ticket ml-1"></i> تحقق من الرمز ولف العجلة'; }
         }
@@ -3379,8 +3384,11 @@
             const status = document.getElementById('wheel-spin-status');
             if (!canvas) return;
 
-            let cursor = -Math.PI / 2 + index * (Math.PI * 2 / WHEEL_PRIZES.length);
-            const selectedArc = Math.PI * 2 / WHEEL_PRIZES.length;
+            let cursor = -Math.PI / 2;
+            for (let i = 0; i < index; i++) {
+                cursor += Math.PI * 2 * WHEEL_PRIZES[i].weight / WHEEL_TOTAL_WEIGHT;
+            }
+            const selectedArc = Math.PI * 2 * prize.weight / WHEEL_TOTAL_WEIGHT;
             const selectedMid = cursor + selectedArc / 2;
             const fullTurn = Math.PI * 2;
             const currentMod = ((wheelRotation % fullTurn) + fullTurn) % fullTurn;
@@ -3425,6 +3433,10 @@
                 window.showToast('اختر الجائزة أولاً.');
                 return;
             }
+            if (!navigator.onLine) {
+                window.showToast('الاتصال بالإنترنت غير متوفر. أعد الاتصال ثم حاول إنشاء الرمز.');
+                return;
+            }
             if (button) { button.disabled = true; button.textContent = 'يتم إنشاء الرمز بأمان...'; }
             try {
                 const response = await createWheelVoucherCall({ prizeId });
@@ -3439,12 +3451,24 @@
                 if (box) box.classList.remove('hidden');
                 window.showToast('تم إنشاء الرمز. انسخه وأرسله للزبون.');
             } catch (error) {
-                console.error('Wheel voucher creation failed:', error);
+                console.error('Wheel voucher creation failed:', {
+                    code: error?.code || 'unknown',
+                    message: error?.message || '',
+                    details: error?.details || null
+                });
                 const code = String(error?.code || '').toLowerCase();
                 if (code.includes('permission-denied') || code.includes('unauthenticated')) {
-                    window.showToast('لا تملك صلاحية إنشاء الرموز.');
+                    window.showToast('لا تملك صلاحية إنشاء الرموز. تأكد من تسجيل الدخول بحساب الإدارة الصحيح.');
+                } else if (code.includes('not-found')) {
+                    window.showToast('دالة إنشاء الرموز غير منشورة في Firebase بعد. يجب نشر Cloud Functions أولاً.');
+                } else if (code.includes('unavailable') || code.includes('deadline-exceeded') || code.includes('network-request-failed')) {
+                    window.showToast('تعذر الوصول إلى خدمة الرموز. تحقق من الإنترنت ومن نشر الدالة السحابية.');
+                } else if (code.includes('failed-precondition')) {
+                    window.showToast('خدمة الرموز تحتاج إعداداً في Firebase قبل استخدامها.');
+                } else if (code.includes('internal')) {
+                    window.showToast('خدمة إنشاء الرموز واجهت خطأ داخلياً. راجع سجلات Cloud Functions في Firebase.');
                 } else {
-                    window.showToast('تعذر إنشاء الرمز حالياً. تحقق من الاتصال ثم أعد المحاولة.');
+                    window.showToast(`تعذر إنشاء الرمز (${code || 'خطأ غير معروف'}). راجع اتصال Firebase ونشر الدالة.`);
                 }
             } finally {
                 if (button) { button.disabled = false; button.innerHTML = '<i class="fa-solid fa-plus ml-1"></i> إنشاء رمز مشاركة جديد'; }
@@ -3522,16 +3546,26 @@
             syncPrizeWheelLogo();
             const wheelSection = document.getElementById('prize-wheel-section');
             const wheelShortcut = document.getElementById('header-wheel-shortcut');
-            const toggleWheelPanel = (scrollToWheel = false) => {
+            const setWheelPanelExpanded = (expanded, scrollToWheel = false) => {
                 if (!wheelSection) return;
-                const expanded = wheelSection.classList.toggle('is-expanded');
-                if (wheelShortcut) wheelShortcut.setAttribute('aria-expanded', String(expanded));
+                const currentlyExpanded = wheelSection.classList.contains('is-expanded');
+                if (currentlyExpanded && !expanded && wheelIsSpinning) {
+                    window.showToast('انتظر حتى تنتهي العجلة وتظهر الجائزة، ثم أغلقها.');
+                    return;
+                }
+                wheelSection.classList.toggle('is-expanded', !!expanded);
+                if (wheelShortcut) wheelShortcut.setAttribute('aria-expanded', String(!!expanded));
+                // The result is temporary: it never remains in the center after closing or reopening.
+                resetWheelCenterResult();
                 if (expanded && scrollToWheel) {
                     setTimeout(() => wheelSection.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
                 }
             };
-            if (wheelShortcut) wheelShortcut.addEventListener('click', () => toggleWheelPanel(true));
-            document.getElementById('wheel-close-button')?.addEventListener('click', () => toggleWheelPanel(false));
+            if (wheelShortcut) wheelShortcut.addEventListener('click', () => {
+                const shouldOpen = !wheelSection?.classList.contains('is-expanded');
+                setWheelPanelExpanded(shouldOpen, true);
+            });
+            document.getElementById('wheel-close-button')?.addEventListener('click', () => setWheelPanelExpanded(false));
             const openButton = document.getElementById('wheel-open-entry');
             const customerEntry = document.getElementById('wheel-customer-entry');
             const canvas = document.getElementById('prize-wheel-canvas');
