@@ -3054,7 +3054,14 @@
                 document.getElementById('admin-panel').classList.add('hidden');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             } catch (error) {
-                showToast("حدث خطأ في الاتصال، حاول مرة أخرى.");
+                // إظهار سبب فشل الحفظ الحقيقي بدلاً من رسالة اتصال عامة.
+                console.error("Madina Store: failed to publish game to Firestore", {
+                    code: error?.code || "unknown",
+                    message: error?.message || String(error),
+                    name: error?.name || "Error"
+                });
+                const errorCode = error?.code || "unknown";
+                showToast(`تعذر نشر اللعبة. رمز الخطأ: ${errorCode}`);
             } finally {
                 saveBtn.disabled = false;
                 saveBtn.innerText = "🚀 نشر اللعبة رسمياً";
