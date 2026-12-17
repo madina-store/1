@@ -458,13 +458,13 @@
                     <div class="flex items-center justify-between gap-2">
                         <div>
                             <h4 class="text-sm font-black text-amber-200"><i class="fa-solid fa-ticket ml-1"></i> إدارة عجلة الحظ</h4>
-                            <p class="mt-1 text-[10px] text-slate-400">إصدار رموز بجوائز محددة مسبقاً للزبائن</p>
                         </div>
                         <span class="text-[10px] font-black text-emerald-300">للمدير فقط</span>
                     </div>
-                    <label for="wheel-prize-select" class="block text-[11px] font-bold text-slate-300">اختر الجائزة المرتبطة بالرمز:</label>
-                    <select id="wheel-prize-select" class="w-full rounded-xl border border-slate-700 bg-[#05070b] px-3 py-3 text-sm font-bold text-white outline-none focus:border-amber-300">
-                        <option value="one_game">مدينة ستور</option>
+                    <select id="wheel-prize-select" aria-label="مدينة ستور" title="مدينة ستور" class="w-full rounded-xl border border-slate-700 bg-[#05070b] px-3 py-3 text-sm font-bold text-white outline-none focus:border-amber-300">
+                        <option value="">مدينة ستور</option>
+                        <option value="__random__">اختيار جائزة عشوائية للزبون</option>
+                        <option value="one_game">لعبة مجانية واحدة</option>
                         <option value="two_games">لعبتان مجانيتان</option>
                         <option value="three_games">ثلاث ألعاب مجانية</option>
                         <option value="controller_service">صيانة مجانية ليد التحكم</option>
@@ -3178,10 +3178,10 @@
 
 
         // ========================= عجلة حظ متجر المدينة =========================
-        // تُحدد الجائزة عند إنشاء الرمز، فلا يستطيع الزبون تغيير النتيجة من المتصفح.
-        // الجوائز ثابتة: يختار المدير الجائزة عند إصدار الرمز، ولا يجري أي سحب عشوائي للزبون.
+        // تُحسم الجائزة عند إنشاء الرمز: اختيار يدوي أو سحب عشوائي موزون حسب النسب أدناه.
+        // تُحفظ الجائزة المحسومة مع الرمز حتى تظهر النتيجة نفسها عند تدوير العجلة للزبون.
         const WHEEL_PRIZES = [
-            { id: 'one_game', label: 'لعبة مجانية واحدة', short: 'مدينة ستور', icon: '🎮', weight: 18, color: '#0e7490' },
+            { id: 'one_game', label: 'لعبة مجانية واحدة', short: 'لعبة واحدة', icon: '🎮', weight: 18, color: '#0e7490' },
             { id: 'two_games', label: 'لعبتان مجانيتان', short: 'لعبتان', icon: '🎮', weight: 7, color: '#2563eb' },
             { id: 'three_games', label: 'ثلاث ألعاب مجانية', short: '3 ألعاب', icon: '🏆', weight: 2, color: '#7c3aed' },
             { id: 'controller_service', label: 'صيانة مجانية ليد التحكم', short: 'صيانة يد', icon: '🛠️', weight: 4, color: '#0f766e' },
@@ -3192,6 +3192,28 @@
             { id: 'better_luck', label: 'حظ أوفر في المرة القادمة', short: 'حظ أوفر', icon: '🍀', weight: 47, color: '#000000' }
         ];
         const WHEEL_TOTAL_WEIGHT = WHEEL_PRIZES.reduce((sum, prize) => sum + prize.weight, 0);
+
+        // يسحب جائزة واحدة عشوائياً وفق الأوزان المحددة لكل جائزة.
+        // هذا الخيار موجود في قائمة الإدارة فقط ولا يضيف قطاعاً جديداً للعجلة.
+        function chooseWeightedWheelPrize() {
+            const total = WHEEL_TOTAL_WEIGHT;
+            if (!Number.isFinite(total) || total <= 0) return WHEEL_PRIZES[WHEEL_PRIZES.length - 1] || null;
+            let randomFraction;
+            if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+                const randomBytes = new Uint32Array(1);
+                window.crypto.getRandomValues(randomBytes);
+                randomFraction = randomBytes[0] / 0x100000000;
+            } else {
+                randomFraction = Math.random();
+            }
+            let ticket = randomFraction * total;
+            for (const prize of WHEEL_PRIZES) {
+                ticket -= Math.max(0, Number(prize.weight) || 0);
+                if (ticket < 0) return prize;
+            }
+            return WHEEL_PRIZES[WHEEL_PRIZES.length - 1] || null;
+        }
+
         let wheelRotation = 0;
         let wheelIsSpinning = false;
         let wheelPendingResult = null;
@@ -3447,10 +3469,12 @@
             }
             const button = document.getElementById('wheel-generate-code');
             const select = document.getElementById('wheel-prize-select');
-            const prizeId = select?.value || '';
-            const prize = WHEEL_PRIZES.find(item => item.id === prizeId);
+            const selection = select?.value || '';
+            const prize = (!selection || selection === '__random__')
+                ? chooseWeightedWheelPrize()
+                : WHEEL_PRIZES.find(item => item.id === selection);
             if (!prize) {
-                window.showToast('اختر الجائزة أولاً.');
+                window.showToast('تعذر تحديد الجائزة. أعد المحاولة.');
                 return;
             }
             if (!navigator.onLine) {
@@ -3627,12 +3651,12 @@
                 if (event.key === 'Enter') redeemWheelCode();
             });
             const prizeSelect = document.getElementById('wheel-prize-select');
-            if (prizeSelect && !WHEEL_PRIZES.some(item => item.id === prizeSelect.value)) {
-                prizeSelect.value = WHEEL_PRIZES[0].id;
-            }
             document.getElementById('wheel-admin-free-spin')?.addEventListener('click', () => {
                 if (!isAdminLoggedIn) return;
-                const selectedPrize = WHEEL_PRIZES.find(item => item.id === prizeSelect?.value);
+                const selection = prizeSelect?.value || '';
+                const selectedPrize = (!selection || selection === '__random__')
+                    ? chooseWeightedWheelPrize()
+                    : WHEEL_PRIZES.find(item => item.id === selection);
                 if (!selectedPrize) return;
                 playWheelTone(440, .08, 'sine', .04);
                 spinPrizeWheel(selectedPrize, 'admin');
