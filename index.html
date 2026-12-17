@@ -199,8 +199,8 @@
                 <i class="fa-solid fa-shield-halved animate-pulse"></i>
             </div>
         </div>
-        <h2 id="security-title" class="hidden text-base sm:text-lg font-black text-white tracking-wide"></h2>
-        <p id="security-subtitle" class="hidden text-xs text-cyan-400/80 mt-1.5 flex items-center justify-center gap-1.5"></p>
+        <h2 id="security-title" class="text-base sm:text-lg font-black text-white tracking-wide">فحص أمان الاتصال</h2>
+        <p id="security-subtitle" class="text-xs text-cyan-400/80 mt-1.5 flex items-center justify-center gap-1.5"><i class="fa-solid fa-lock text-[10px]"></i> جارٍ فحص أمان الاتصال...</p>
         <button id="security-retry-button" onclick="window.location.reload()" class="hidden mt-4 rounded-xl bg-cyan-400 px-6 py-2.5 text-xs font-black text-slate-950 shadow-lg">
             <i class="fa-solid fa-rotate-right ml-1"></i> تحديث الصفحة
         </button>
@@ -464,7 +464,7 @@
                     </div>
                     <label for="wheel-prize-select" class="block text-[11px] font-bold text-slate-300">اختر الجائزة المرتبطة بالرمز:</label>
                     <select id="wheel-prize-select" class="w-full rounded-xl border border-slate-700 bg-[#05070b] px-3 py-3 text-sm font-bold text-white outline-none focus:border-amber-300">
-                        <option value="one_game">لعبة مجانية واحدة</option>
+                        <option value="one_game">مدينة ستور</option>
                         <option value="two_games">لعبتان مجانيتان</option>
                         <option value="three_games">ثلاث ألعاب مجانية</option>
                         <option value="controller_service">صيانة مجانية ليد التحكم</option>
@@ -3181,7 +3181,7 @@
         // تُحدد الجائزة عند إنشاء الرمز، فلا يستطيع الزبون تغيير النتيجة من المتصفح.
         // الجوائز ثابتة: يختار المدير الجائزة عند إصدار الرمز، ولا يجري أي سحب عشوائي للزبون.
         const WHEEL_PRIZES = [
-            { id: 'one_game', label: 'لعبة مجانية واحدة', short: 'لعبة واحدة', icon: '🎮', weight: 18, color: '#0e7490' },
+            { id: 'one_game', label: 'لعبة مجانية واحدة', short: 'مدينة ستور', icon: '🎮', weight: 18, color: '#0e7490' },
             { id: 'two_games', label: 'لعبتان مجانيتان', short: 'لعبتان', icon: '🎮', weight: 7, color: '#2563eb' },
             { id: 'three_games', label: 'ثلاث ألعاب مجانية', short: '3 ألعاب', icon: '🏆', weight: 2, color: '#7c3aed' },
             { id: 'controller_service', label: 'صيانة مجانية ليد التحكم', short: 'صيانة يد', icon: '🛠️', weight: 4, color: '#0f766e' },
@@ -3189,7 +3189,7 @@
             { id: 'controller', label: 'يد تحكم PS4', short: 'يد تحكم PS4', icon: '🕹️', weight: 1, color: '#be123c' },
             { id: 'discount_10', label: 'خصم 10% على المشتريات', short: 'خصم 10%', icon: '🏷️', weight: 14, color: '#0369a1' },
             { id: 'discount_20', label: 'خصم 20% على المشتريات', short: 'خصم 20%', icon: '💎', weight: 6, color: '#9333ea' },
-            { id: 'better_luck', label: 'حظ أوفر في المرة القادمة', short: 'حظ أوفر', icon: '🍀', weight: 47, color: '#166534' }
+            { id: 'better_luck', label: 'حظ أوفر في المرة القادمة', short: 'حظ أوفر', icon: '🍀', weight: 47, color: '#000000' }
         ];
         const WHEEL_TOTAL_WEIGHT = WHEEL_PRIZES.reduce((sum, prize) => sum + prize.weight, 0);
         let wheelRotation = 0;
