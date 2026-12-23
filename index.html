@@ -189,31 +189,52 @@
         }
     
 
-        /* واجهة الأصناف المصوّرة — بطاقات ثابتة ومتناسقة بلا قوائم منسدلة */
-        #category-showcase { width:100%; border:1px solid rgba(34,211,238,.22); border-radius:22px; padding:14px; background:linear-gradient(145deg,rgba(10,21,38,.96),rgba(5,8,15,.98)); box-shadow:0 12px 34px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.035); }
-        .category-showcase-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
-        .category-showcase-title { color:#eafaff; font-size:16px; line-height:1.4; font-weight:900; display:flex; align-items:center; gap:8px; }
-        .category-showcase-subtitle { color:#8da5bb; font-size:10px; margin-top:3px; }
-        #cat-all-btn { flex:0 0 auto; min-height:38px; border:1px solid rgba(34,211,238,.35); background:rgba(8,145,178,.14); color:#a5f3fc; border-radius:12px; padding:7px 10px; font-size:11px; font-weight:900; }
-        #cat-all-btn.is-active { background:linear-gradient(110deg,#0891b2,#22d3ee); color:#041018; border-color:#67e8f9; }
-        .category-cards-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-        .category-art-card { position:relative; display:block; width:100%; min-width:0; aspect-ratio:1.17/1; overflow:hidden; text-align:right; border-radius:17px; border:1px solid rgba(148,163,184,.22); background:#0a1220; box-shadow:0 5px 16px rgba(0,0,0,.24); isolation:isolate; transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
-        .category-art-card:active { transform:scale(.975); }
-        .category-art-card:hover img { transform:scale(1.045); }
-        .category-art-card.is-active { border:2px solid #22d3ee; box-shadow:0 0 0 2px rgba(34,211,238,.12),0 0 20px rgba(34,211,238,.18); }
-        .category-art-card img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; transition:transform .35s ease; }
-        .category-art-card:focus-visible { outline:2px solid #67e8f9; outline-offset:3px; }
-        .category-art-card::after { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg,rgba(2,6,14,.03) 18%,rgba(2,6,14,.22) 45%,rgba(2,6,14,.94) 100%); }
-        .category-art-card.is-active::after { background:linear-gradient(180deg,rgba(2,6,14,.02) 12%,rgba(2,6,14,.25) 42%,rgba(2,6,14,.96) 100%); }
-        .category-art-card-content { position:absolute; inset:auto 0 0; padding:10px 10px 9px; display:flex; align-items:flex-end; justify-content:space-between; gap:6px; }
-        .category-art-card-title { display:block; color:#fff; font-size:12px; line-height:1.45; font-weight:900; text-shadow:0 2px 8px #000; }
-        .category-art-card-subtitle { display:block; color:#c5d2df; font-size:9px; line-height:1.4; margin-top:2px; }
-        .category-art-card-count { flex:0 0 auto; min-width:25px; text-align:center; border:1px solid rgba(103,232,249,.35); background:rgba(2,10,22,.8); color:#a5f3fc; border-radius:9px; padding:4px 6px; font-size:9px; font-weight:900; }
-        #category-active-note { display:none; margin:0 0 10px; padding:8px 10px; border-radius:11px; background:rgba(6,182,212,.08); border:1px solid rgba(34,211,238,.16); color:#a5f3fc; font-size:10px; font-weight:800; }
-        #category-active-note:not(:empty) { display:block; }
-        #category-showcase .search-mode-hide { display:none !important; }
+        /* بوابة تصنيفات واحدة في الواجهة الرئيسية ودليل مصور لجميع التصنيفات الأربعين */
+        #category-showcase { width:100%; }
+        .category-portal-card { position:relative; display:flex; align-items:flex-end; width:100%; min-height:170px; overflow:hidden; isolation:isolate; border:1px solid rgba(34,211,238,.34); border-radius:21px; padding:18px; text-align:right; background:#081421; box-shadow:0 12px 32px rgba(0,0,0,.27), inset 0 1px 0 rgba(255,255,255,.06); }
+        .category-portal-card:active { transform:scale(.992); }
+        .category-portal-image { position:absolute; inset:0; z-index:-3; width:100%; height:100%; object-fit:cover; object-position:center; }
+        .category-portal-overlay { position:absolute; inset:0; z-index:-2; background:linear-gradient(270deg,rgba(3,8,16,.97) 0%,rgba(3,8,16,.8) 35%,rgba(3,8,16,.15) 100%),linear-gradient(0deg,rgba(3,8,16,.6),transparent 75%); }
+        .category-portal-content { display:flex; flex-direction:column; align-items:flex-start; max-width:78%; gap:6px; }
+        .category-portal-kicker { color:#67e8f9; font-size:10px; font-weight:900; letter-spacing:.2px; }
+        .category-portal-content strong { color:#f8fbff; font-size:21px; line-height:1.3; font-weight:1000; text-shadow:0 3px 14px rgba(0,0,0,.7); }
+        .category-portal-description { color:#d6e2ef; font-size:10px; line-height:1.7; font-weight:700; }
+        .category-portal-action { display:inline-flex; align-items:center; margin-top:4px; border:1px solid rgba(103,232,249,.5); border-radius:999px; padding:7px 12px; color:#a5f3fc; background:rgba(8,47,73,.68); font-size:10px; font-weight:900; }
+        .category-portal-count { position:absolute; left:12px; top:12px; border:1px solid rgba(103,232,249,.4); border-radius:999px; color:#dffaff; background:rgba(3,12,24,.72); padding:5px 9px; font-size:9px; font-weight:900; backdrop-filter:blur(8px); }
+        #category-active-note { display:none; margin-top:9px; padding:9px 11px; border:1px solid rgba(34,211,238,.22); border-radius:12px; background:rgba(6,182,212,.08); color:#b8f3fb; font-size:10px; font-weight:800; }
+        #category-active-note:not(:empty) { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+        #category-active-note button { flex:none; color:#05121c; background:#67e8f9; border-radius:9px; padding:5px 9px; font-size:9px; font-weight:900; }
+        #category-directory { margin-top:2px; padding:13px; border:1px solid rgba(34,211,238,.25); border-radius:20px; background:linear-gradient(145deg,rgba(10,20,36,.98),rgba(4,8,15,.98)); box-shadow:0 12px 34px rgba(0,0,0,.24); }
+        #category-directory:not(.hidden) { display:block; }
+        .category-directory-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:13px; }
+        .category-directory-kicker { color:#67e8f9; font-size:9px; font-weight:900; margin-bottom:4px; }
+        .category-directory-head h2 { color:#f1f7ff; font-size:18px; line-height:1.4; font-weight:1000; }
+        .category-directory-head p { color:#91a7bc; font-size:10px; margin-top:3px; }
+        .category-directory-back { flex:none; width:39px; height:39px; display:flex; align-items:center; justify-content:center; border:1px solid rgba(103,232,249,.35); border-radius:12px; color:#a5f3fc; background:rgba(8,47,73,.5); }
+        .category-directory-search-wrap { display:flex; align-items:center; gap:9px; width:100%; padding:0 12px; min-height:43px; margin-bottom:17px; border:1px solid #24364a; border-radius:13px; background:#050a12; color:#67e8f9; }
+        .category-directory-search-wrap input { flex:1; min-width:0; height:42px; background:transparent; color:#f8fafc; outline:none; font-size:11px; }
+        .category-directory-search-wrap input::placeholder { color:#64748b; }
+        .category-directory-search-wrap span { flex:none; border-radius:8px; background:rgba(8,145,178,.16); padding:4px 7px; color:#a5f3fc; font-size:9px; font-weight:900; }
+        .category-directory-groups { display:flex; flex-direction:column; gap:18px; }
+        .category-directory-section { min-width:0; }
+        .category-directory-section-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:9px; padding-bottom:7px; border-bottom:1px solid rgba(71,85,105,.42); }
+        .category-directory-section-head h3 { color:#a5f3fc; font-size:12px; font-weight:1000; }
+        .category-directory-section-head span { color:#8194aa; font-size:9px; font-weight:800; }
+        .category-directory-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+        .category-directory-card { min-width:0; overflow:hidden; border:1px solid rgba(100,116,139,.38); border-radius:13px; background:#080f1b; text-align:right; transition:border-color .16s ease,transform .16s ease,box-shadow .16s ease; }
+        .category-directory-card:active { transform:scale(.98); }
+        .category-directory-card.is-active { border-color:#22d3ee; box-shadow:0 0 0 1px rgba(34,211,238,.2),0 0 16px rgba(6,182,212,.12); }
+        .category-directory-card img { display:block; width:100%; aspect-ratio:1.52/1; object-fit:cover; background:#0b1320; }
+        .category-directory-card-meta { display:flex; align-items:center; justify-content:space-between; gap:5px; min-height:40px; padding:7px 8px; }
+        .category-directory-card-title { color:#e7eff8; font-size:10px; line-height:1.45; font-weight:900; }
+        .category-directory-card-count { flex:none; min-width:21px; text-align:center; border-radius:7px; border:1px solid rgba(103,232,249,.25); background:rgba(8,145,178,.12); color:#9beaf5; padding:3px 5px; font-size:8px; font-weight:900; }
+        .category-directory-section.is-empty { display:none; }
+        .category-directory-empty { display:none; padding:18px 10px; text-align:center; color:#94a3b8; font-size:11px; }
+        .category-directory-empty.is-visible { display:block; }
+        .category-directory-all { width:100%; margin-top:18px; border:1px solid rgba(34,211,238,.3); border-radius:12px; padding:11px; background:rgba(8,145,178,.15); color:#a5f3fc; font-size:11px; font-weight:900; }
         #category-image-preview { width:88px; height:88px; object-fit:cover; border-radius:14px; border:1px solid rgba(34,211,238,.35); background:#05070b; }
-        @media (min-width:640px) { .category-cards-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; } .category-art-card { aspect-ratio:1.22/1; } .category-art-card-title { font-size:13px; } }
+        @media (min-width:640px) { .category-portal-card { min-height:210px; padding:24px; } .category-portal-content strong { font-size:25px; } .category-directory-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; } .category-directory-card-title { font-size:11px; } }
+        @media (min-width:900px) { .category-directory-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
         main.search-mode #category-showcase { display:none !important; }
 </style>
 </head>
@@ -408,18 +429,41 @@
             </div>
         </section>
 
-        <!-- أصناف الألعاب المصوّرة: تظهر مباشرة للزبون تحت الألعاب المضافة حديثاً -->
-        <section id="category-showcase" aria-label="أصناف الألعاب">
-            <div class="category-showcase-head">
-                <div class="min-w-0">
-                    <h2 class="category-showcase-title"><i class="fa-solid fa-layer-group text-cyan-300"></i> أصناف الألعاب</h2>
-                    <p class="category-showcase-subtitle">اختر عالم لعبتك المفضّل واستكشف ألعابه</p>
-                </div>
-                <button type="button" id="cat-all-btn" onclick="setCategory('الكل')">عرض الكل <span id="all-count-badge">(0)</span></button>
+        <!-- مدخل واحد للأصناف؛ تفتح منه صفحة جميع التصنيفات الأربعين -->
+        <section id="category-showcase" aria-label="تصنيفات الألعاب">
+            <div id="category-home-view">
+                <button type="button" class="category-portal-card" onclick="toggleCategoriesDropdown(event)" aria-label="افتح جميع تصنيفات الألعاب">
+                    <img src="assets/categories/category-portal-cover.webp" alt="بوابة تصنيفات الألعاب" class="category-portal-image" loading="lazy" decoding="async">
+                    <span class="category-portal-overlay"></span>
+                    <span class="category-portal-content">
+                        <span class="category-portal-kicker"><i class="fa-solid fa-layer-group ml-1"></i> عالم متجر المدينة</span>
+                        <strong>تصنيفات الألعاب</strong>
+                        <span class="category-portal-description">40 تصنيفاً منظماً في مجموعات واضحة — اختر النوع الذي تحبه</span>
+                        <span class="category-portal-action">استكشف جميع الأصناف <i class="fa-solid fa-arrow-left mr-1"></i></span>
+                    </span>
+                    <span id="all-count-badge" class="category-portal-count">40 صنفاً</span>
+                </button>
+                <div id="category-active-note" aria-live="polite"></div>
+                <span id="selected-category-label" class="hidden" aria-hidden="true">كل الأصناف</span>
             </div>
-            <div id="category-active-note" aria-live="polite"></div>
-            <div id="category-cards-grid" class="category-cards-grid"></div>
-            <span id="selected-category-label" class="hidden" aria-hidden="true">كل الأصناف</span>
+
+            <div id="category-directory" class="hidden" aria-label="قائمة تصنيفات الألعاب">
+                <div class="category-directory-head">
+                    <div class="min-w-0">
+                        <div class="category-directory-kicker">متجر المدينة / دليل الأصناف</div>
+                        <h2>اختر تصنيف لعبتك</h2>
+                        <p>جميع التصنيفات الأربعون مرتبة حسب نوع اللعبة</p>
+                    </div>
+                    <button type="button" class="category-directory-back" onclick="toggleCategoriesDropdown(event)" aria-label="العودة إلى المتجر"><i class="fa-solid fa-arrow-right"></i></button>
+                </div>
+                <label class="category-directory-search-wrap">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input id="category-directory-search" type="search" placeholder="ابحث عن تصنيف..." oninput="filterCategoryDirectory()" autocomplete="off">
+                    <span>40</span>
+                </label>
+                <div id="category-directory-groups" class="category-directory-groups"></div>
+                <button type="button" class="category-directory-all" onclick="setCategory('الكل')">عرض جميع الألعاب <i class="fa-solid fa-arrow-left mr-1"></i></button>
+            </div>
         </section>
 
         <!-- أزرار المنصات وقائمة الترتيب -->
@@ -514,27 +558,15 @@
                         <h4 class="text-sm font-black text-cyan-200"><i class="fa-solid fa-images ml-1"></i> إدارة صور أصناف الألعاب</h4>
                         <p class="text-[10px] text-slate-400 mt-1 leading-6">اختر الصنف وارفق صورته. نجهزها لك بصيغة WebP خفيفة وباسم الملف الصحيح لمجلد GitHub.</p>
                     </div>
-                    <select id="category-art-group-select" onchange="updateCategoryArtPath()" class="w-full rounded-xl border border-slate-700 bg-[#05070b] px-3 py-3 text-xs font-bold text-white">
-                        <option value="group-action">ألعاب الأكشن</option>
-                        <option value="group-shooter">ألعاب التصويب</option>
-                        <option value="group-souls">ألعاب السولز</option>
-                        <option value="group-fighting">قتال الشوارع</option>
-                        <option value="group-adventure">ألعاب المغامرات</option>
-                        <option value="group-rpg">تقمص الأدوار</option>
-                        <option value="group-horror">ألعاب الرعب</option>
-                        <option value="group-survival">ألعاب البقاء</option>
-                        <option value="group-arcade">الآركيد والمنصات</option>
-                        <option value="group-sports">ألعاب الرياضة</option>
-                        <option value="group-racing">سباقات السيارات</option>
-                        <option value="group-strategy">المحاكاة والاستراتيجية</option>
-                        <option value="group-puzzle">الألغاز والألعاب الخفيفة</option>
+                    <select id="category-art-category-select" onchange="updateCategoryArtPath()" class="w-full rounded-xl border border-slate-700 bg-[#05070b] px-3 py-3 text-xs font-bold text-white">
+                        <option value="">اختر أحد التصنيفات الأربعين</option>
                     </select>
                     <div class="flex items-center gap-3 rounded-xl border border-slate-800 bg-[#05070b] p-3">
-                        <img id="category-image-preview" src="assets/categories/action-adventure.webp" alt="معاينة صورة الصنف">
+                        <img id="category-image-preview" src="assets/categories/01-action-adventure.webp" alt="معاينة صورة الصنف">
                         <div class="min-w-0 flex-1">
                             <label for="category-image-file" class="block text-xs font-bold text-cyan-300 mb-2">اختيار صورة من الهاتف</label>
                             <input type="file" id="category-image-file" accept="image/*" class="w-full text-[10px] text-slate-300">
-                            <p id="category-art-github-path" class="text-[9px] text-slate-500 mt-2 break-all" dir="ltr">assets/categories/action-adventure.webp</p>
+                            <p id="category-art-github-path" class="text-[9px] text-slate-500 mt-2 break-all" dir="ltr">assets/categories/01-action-adventure.webp</p>
                         </div>
                     </div>
                     <button type="button" onclick="downloadCategoryArtForGithub()" class="w-full rounded-xl bg-cyan-500 px-4 py-3 text-xs font-black text-slate-950 transition hover:bg-cyan-400"><i class="fa-solid fa-download ml-1"></i> تجهيز الصورة للرفع إلى GitHub</button>
@@ -640,9 +672,6 @@
                         hero.innerHTML = preview.heroHtml;
                     }
                     setHtml('pagination-container', preview.paginationHtml || '');
-                    setHtml('category-cards-grid', preview.categoryCardsHtml || '');
-                    setText('all-count-badge', preview.allCount || '');
-                    setText('selected-category-label', preview.categoryLabel || '📂 اختر صنف لعبتك المفضلة...');
                 }
                 // Upgrade path: older versions cached the game records but not their rendered HTML.
                 const grid = document.getElementById('games-grid');
@@ -850,7 +879,7 @@
     <!-- سكربت فايربيس ومنطق المتجر وعجلة الحظ المتوافق مع الخطة المجانية -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { initializeFirestore, enableIndexedDbPersistence, collection, onSnapshot, getDocs, query, orderBy, limit, startAfter, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment, writeBatch, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { initializeFirestore, enableIndexedDbPersistence, collection, onSnapshot, getDocs, getDocsFromServer, query, orderBy, limit, startAfter, addDoc, deleteDoc, doc, setDoc, getDoc, updateDoc, increment, writeBatch, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const firebaseConfig = {
@@ -920,21 +949,178 @@
             "الألعاب الخفيفة والمنوعة 🎲"
         ];
 
-        // بطاقات الأصناف المرئية: تجمع التصنيفات الأصلية المتقاربة دون تغيير أسماء التصنيفات المخزنة للألعاب.
-        const CATEGORY_GROUPS = [
-            { id: 'group-action', title: 'ألعاب الأكشن', subtitle: 'حماس ومواجهات', file: 'action-adventure.webp', categories: ['ألعاب الأكشن والمغامرات ⚔️🗺️', 'ألعاب الأكشن ⚔️🔥'] },
-            { id: 'group-shooter', title: 'ألعاب التصويب', subtitle: 'منظور أول وثالث', file: 'shooter.webp', categories: ['ألعاب الأكشن والتصويب ⚔️', 'ألعاب الجري وإطلاق النار 🏃‍♂️🔥', 'تصويب من منظور الشخص الأول 🎯', 'تصويب من منظور الشخص الثالث 🔫', 'التصويب التكتيكي 🎯🛡️'] },
-            { id: 'group-souls', title: 'ألعاب السولز', subtitle: 'تحديات ملحمية', file: 'souls.webp', categories: ['ألعاب سولز لايك ⚔️💀', '💀⚔️ ألعاب السولز'] },
-            { id: 'group-fighting', title: 'قتال الشوارع', subtitle: 'قتال ومنافسة', file: 'street-fighting.webp', categories: ['🥊🔥 قتال الشوارع', 'القتال والمواجهة 🥊', 'الضرب المتواصل 🗡️🔥'] },
-            { id: 'group-adventure', title: 'ألعاب المغامرات', subtitle: 'اكتشف عوالم جديدة', file: 'action-adventure.webp', categories: ['ألعاب المغامرات والاستكشاف 🗺️', 'الاستكشاف والعالم المفتوح 🌍', 'المغامرات التفاعلية والسينمائية 🎬', 'مغامرات التفاعل والنقر 🖱️', 'التسلل والتخفي 🥷'] },
-            { id: 'group-rpg', title: 'تقمص الأدوار', subtitle: 'رحلات وشخصيات', file: 'rpg.webp', categories: ['ألعاب تقمص الأدوار 🛡️', 'أكشن تقمص أدوار ⚔️🛡️', 'تقمص أدوار يابانية 🎌', 'تقمص أدوار كلاسيكية 📜'] },
-            { id: 'group-horror', title: 'ألعاب الرعب', subtitle: 'أجواء غامضة ومشوقة', file: 'horror.webp', categories: ['ألعاب الرعب 👻', 'رعب البقاء 🧟‍♂️', 'الرعب النفسي 🧠👁️'] },
-            { id: 'group-survival', title: 'ألعاب البقاء', subtitle: 'اصمد واستكشف', file: 'survival.webp', categories: ['البقاء على قيد الحياة 🏕️'] },
-            { id: 'group-arcade', title: 'الآركيد والمنصات', subtitle: 'كلاسيكيات ومتعة', file: 'arcade.webp', categories: ['ألعاب الآركيد 🕹️', 'ألعاب المنصات 🎮', 'منصات ثنائية الأبعاد 🏃‍♂️', 'منصات ثلاثية الأبعاد 🌟', 'ميترويدفانيا 🏰🗺️', 'ألعاب عائلية جماعية 👨‍👩‍👧‍👦🎮'] },
-            { id: 'group-sports', title: 'ألعاب الرياضة', subtitle: 'منافسة وحماس', file: 'sports.webp', categories: ['ألعاب الرياضة ⚽'] },
-            { id: 'group-racing', title: 'سباقات السيارات', subtitle: 'سرعة وتحدّي', file: 'racing.webp', categories: ['سباقات السيارات 🏎️'] },
-            { id: 'group-strategy', title: 'المحاكاة والاستراتيجية', subtitle: 'خطط وقرارات', file: 'strategy.webp', categories: ['ألعاب المحاكاة ✈️', 'ألعاب الاستراتيجية والتكتيك ♟️', 'استراتيجية الوقت الحقيقي ⏱️', 'استراتيجية تبادل الأدوار 🔄', 'تكتيك ومواجهات 🎯🛡️'] },
-            { id: 'group-puzzle', title: 'الألغاز والألعاب الخفيفة', subtitle: 'فكر واستمتع', file: 'puzzle.webp', categories: ['حل الألغاز 🧩', 'الألعاب الخفيفة والمنوعة 🎲'] }
+        // كل تصنيف أصلي له صورة مستقلة، والأسماء تبقى مطابقة لما هو محفوظ في الألعاب.
+        const CATEGORY_ITEMS = [
+        {
+                "name": "ألعاب الأكشن والمغامرات ⚔️🗺️",
+                "file": "01-action-adventure.webp"
+        },
+        {
+                "name": "ألعاب سولز لايك ⚔️💀",
+                "file": "02-soulslike.webp"
+        },
+        {
+                "name": "💀⚔️ ألعاب السولز",
+                "file": "03-souls.webp"
+        },
+        {
+                "name": "ألعاب الأكشن ⚔️🔥",
+                "file": "04-action.webp"
+        },
+        {
+                "name": "ألعاب الآركيد 🕹️",
+                "file": "05-arcade.webp"
+        },
+        {
+                "name": "🥊🔥 قتال الشوارع",
+                "file": "06-street-fighting.webp"
+        },
+        {
+                "name": "ألعاب الأكشن والتصويب ⚔️",
+                "file": "07-action-shooting.webp"
+        },
+        {
+                "name": "ألعاب الجري وإطلاق النار 🏃‍♂️🔥",
+                "file": "08-run-and-gun.webp"
+        },
+        {
+                "name": "تصويب من منظور الشخص الأول 🎯",
+                "file": "09-first-person-shooter.webp"
+        },
+        {
+                "name": "تصويب من منظور الشخص الثالث 🔫",
+                "file": "10-third-person-shooter.webp"
+        },
+        {
+                "name": "التصويب التكتيكي 🎯🛡️",
+                "file": "11-tactical-shooting.webp"
+        },
+        {
+                "name": "القتال والمواجهة 🥊",
+                "file": "12-combat.webp"
+        },
+        {
+                "name": "الضرب المتواصل 🗡️🔥",
+                "file": "13-beat-em-up.webp"
+        },
+        {
+                "name": "التسلل والتخفي 🥷",
+                "file": "14-stealth.webp"
+        },
+        {
+                "name": "ألعاب المغامرات والاستكشاف 🗺️",
+                "file": "15-adventure-exploration.webp"
+        },
+        {
+                "name": "الاستكشاف والعالم المفتوح 🌍",
+                "file": "16-open-world.webp"
+        },
+        {
+                "name": "المغامرات التفاعلية والسينمائية 🎬",
+                "file": "17-cinematic-adventure.webp"
+        },
+        {
+                "name": "مغامرات التفاعل والنقر 🖱️",
+                "file": "18-point-and-click.webp"
+        },
+        {
+                "name": "ألعاب تقمص الأدوار 🛡️",
+                "file": "19-rpg.webp"
+        },
+        {
+                "name": "أكشن تقمص أدوار ⚔️🛡️",
+                "file": "20-action-rpg.webp"
+        },
+        {
+                "name": "تقمص أدوار يابانية 🎌",
+                "file": "21-jrpg.webp"
+        },
+        {
+                "name": "تقمص أدوار كلاسيكية 📜",
+                "file": "22-classic-rpg.webp"
+        },
+        {
+                "name": "ألعاب الرعب 👻",
+                "file": "23-horror.webp"
+        },
+        {
+                "name": "رعب البقاء 🧟‍♂️",
+                "file": "24-survival-horror.webp"
+        },
+        {
+                "name": "الرعب النفسي 🧠👁️",
+                "file": "25-psychological-horror.webp"
+        },
+        {
+                "name": "البقاء على قيد الحياة 🏕️",
+                "file": "26-survival.webp"
+        },
+        {
+                "name": "ألعاب المنصات 🎮",
+                "file": "27-platforms.webp"
+        },
+        {
+                "name": "منصات ثنائية الأبعاد 🏃‍♂️",
+                "file": "28-2d-platforms.webp"
+        },
+        {
+                "name": "منصات ثلاثية الأبعاد 🌟",
+                "file": "29-3d-platforms.webp"
+        },
+        {
+                "name": "ميترويدفانيا 🏰🗺️",
+                "file": "30-metroidvania.webp"
+        },
+        {
+                "name": "ألعاب عائلية جماعية 👨‍👩‍👧‍👦🎮",
+                "file": "31-family-multiplayer.webp"
+        },
+        {
+                "name": "ألعاب الرياضة ⚽",
+                "file": "32-sports.webp"
+        },
+        {
+                "name": "سباقات السيارات 🏎️",
+                "file": "33-racing.webp"
+        },
+        {
+                "name": "ألعاب المحاكاة ✈️",
+                "file": "34-simulation.webp"
+        },
+        {
+                "name": "ألعاب الاستراتيجية والتكتيك ♟️",
+                "file": "35-strategy-tactics.webp"
+        },
+        {
+                "name": "استراتيجية الوقت الحقيقي ⏱️",
+                "file": "36-real-time-strategy.webp"
+        },
+        {
+                "name": "استراتيجية تبادل الأدوار 🔄",
+                "file": "37-turn-based-strategy.webp"
+        },
+        {
+                "name": "تكتيك ومواجهات 🎯🛡️",
+                "file": "38-tactical-encounters.webp"
+        },
+        {
+                "name": "حل الألغاز 🧩",
+                "file": "39-puzzles.webp"
+        },
+        {
+                "name": "الألعاب الخفيفة والمنوعة 🎲",
+                "file": "40-casual-variety.webp"
+        }
+];
+        const CATEGORY_SECTIONS = [
+            { id: "action-combat", title: "الأكشن والقتال والتصويب", categories: ["ألعاب الأكشن والمغامرات ⚔️🗺️", "ألعاب سولز لايك ⚔️💀", "💀⚔️ ألعاب السولز", "ألعاب الأكشن ⚔️🔥", "🥊🔥 قتال الشوارع", "ألعاب الأكشن والتصويب ⚔️", "ألعاب الجري وإطلاق النار 🏃‍♂️🔥", "تصويب من منظور الشخص الأول 🎯", "تصويب من منظور الشخص الثالث 🔫", "التصويب التكتيكي 🎯🛡️", "القتال والمواجهة 🥊", "الضرب المتواصل 🗡️🔥", "التسلل والتخفي 🥷"] },
+            { id: "adventure", title: "المغامرات والاستكشاف", categories: ["ألعاب المغامرات والاستكشاف 🗺️", "الاستكشاف والعالم المفتوح 🌍", "المغامرات التفاعلية والسينمائية 🎬", "مغامرات التفاعل والنقر 🖱️"] },
+            { id: "rpg", title: "تقمص الأدوار RPG", categories: ["ألعاب تقمص الأدوار 🛡️", "أكشن تقمص أدوار ⚔️🛡️", "تقمص أدوار يابانية 🎌", "تقمص أدوار كلاسيكية 📜"] },
+            { id: "horror-survival", title: "الرعب والبقاء", categories: ["ألعاب الرعب 👻", "رعب البقاء 🧟‍♂️", "الرعب النفسي 🧠👁️", "البقاء على قيد الحياة 🏕️"] },
+            { id: "arcade-platform", title: "الآركيد والمنصات والألعاب العائلية", categories: ["ألعاب الآركيد 🕹️", "ألعاب المنصات 🎮", "منصات ثنائية الأبعاد 🏃‍♂️", "منصات ثلاثية الأبعاد 🌟", "ميترويدفانيا 🏰🗺️", "ألعاب عائلية جماعية 👨‍👩‍👧‍👦🎮"] },
+            { id: "sports-racing", title: "الرياضة والسباقات", categories: ["ألعاب الرياضة ⚽", "سباقات السيارات 🏎️"] },
+            { id: "simulation-strategy", title: "المحاكاة والاستراتيجية", categories: ["ألعاب المحاكاة ✈️", "ألعاب الاستراتيجية والتكتيك ♟️", "استراتيجية الوقت الحقيقي ⏱️", "استراتيجية تبادل الأدوار 🔄", "تكتيك ومواجهات 🎯🛡️"] },
+            { id: "puzzles-casual", title: "الألغاز والألعاب الخفيفة", categories: ["حل الألغاز 🧩", "الألعاب الخفيفة والمنوعة 🎲"] }
         ];
 
 
@@ -1126,7 +1312,7 @@
                         startAfter(cursorDoc),
                         limit(FIRESTORE_PAGE_SIZE)
                     );
-                    const pageSnapshot = await getDocs(nextPageQuery);
+                    const pageSnapshot = await getDocsFromServer(nextPageQuery);
                     if (generation !== catalogLoadGeneration) return;
 
                     // قد تحتوي ذاكرة الجهاز على صفحات ناقصة؛ لا نعتبر فراغ الكاش نهاية الكتالوج.
@@ -1482,18 +1668,12 @@
                 const grid = document.getElementById('games-grid');
                 if (!grid || !grid.children.length || !allGames.length) return;
                 const hero = document.getElementById('hero-section');
-                const allCount = document.getElementById('all-count-badge');
-                const categoryLabel = document.getElementById('selected-category-label');
-                const categoryCards = document.getElementById('category-cards-grid');
                 const preview = {
                     gridHtml: grid.innerHTML,
                     gridClass: grid.className,
                     paginationHtml: document.getElementById('pagination-container')?.innerHTML || '',
                     heroHtml: hero?.innerHTML || '',
-                    heroClass: hero?.className || 'hidden',
-                    categoryCardsHtml: categoryCards?.innerHTML || '',
-                    allCount: allCount?.textContent || '',
-                    categoryLabel: categoryLabel?.textContent || '📂 اختر صنف لعبتك المفضلة...'
+                    heroClass: hero?.className || 'hidden'
                 };
                 const serialized = JSON.stringify(preview);
                 if (serialized.length <= 450000) localStorage.setItem('madina_storefront_preview_v1', serialized);
@@ -1656,15 +1836,27 @@
             `).join('');
             
             updateMainCategoryDropdown();
+            populateCategoryArtSelect();
         }
 
-        function getSelectedCategoryArtGroup() {
-            const select = document.getElementById('category-art-group-select');
-            return CATEGORY_GROUPS.find(group => group.id === (select?.value || 'group-action')) || CATEGORY_GROUPS[0];
+        function getSelectedCategoryArtItem() {
+            const select = document.getElementById('category-art-category-select');
+            return CATEGORY_ITEMS.find(item => item.name === (select?.value || '')) || CATEGORY_ITEMS[0];
+        }
+
+        function populateCategoryArtSelect() {
+            const select = document.getElementById('category-art-category-select');
+            if (!select || select.dataset.ready === '1') return;
+            select.innerHTML = '<option value="">اختر أحد التصنيفات الأربعين</option>' + CATEGORY_ITEMS.map(item =>
+                `<option value="${escapeHtmlAttribute(item.name)}">${escapeHtmlAttribute(item.name)}</option>`
+            ).join('');
+            select.value = CATEGORY_ITEMS[0].name;
+            select.dataset.ready = '1';
+            window.updateCategoryArtPath();
         }
 
         window.updateCategoryArtPath = function() {
-            const group = getSelectedCategoryArtGroup();
+            const item = getSelectedCategoryArtItem();
             const path = document.getElementById('category-art-github-path');
             const preview = document.getElementById('category-image-preview');
             const input = document.getElementById('category-image-file');
@@ -1673,8 +1865,8 @@
                 URL.revokeObjectURL(preview.dataset.objectUrl);
                 delete preview.dataset.objectUrl;
             }
-            if (path) path.textContent = `assets/categories/${group.file}`;
-            if (preview) preview.src = `assets/categories/${group.file}`;
+            if (path) path.textContent = `assets/categories/${item.file}`;
+            if (preview) preview.src = `assets/categories/${item.file}`;
         };
 
         window.previewCategoryArt = function(file) {
@@ -1709,32 +1901,32 @@
                         image.onerror = () => reject(new Error('تعذر قراءة الصورة المحددة.'));
                         image.src = objectUrl;
                     });
-
-                    const side = Math.min(image.naturalWidth, image.naturalHeight);
-                    const sx = Math.round((image.naturalWidth - side) / 2);
-                    const sy = Math.round((image.naturalHeight - side) / 2);
+                    const maxWidth = 960;
+                    const maxHeight = 640;
+                    const scale = Math.min(1, maxWidth / image.naturalWidth, maxHeight / image.naturalHeight);
+                    const outputWidth = Math.max(1, Math.round(image.naturalWidth * scale));
+                    const outputHeight = Math.max(1, Math.round(image.naturalHeight * scale));
                     const canvas = document.createElement('canvas');
-                    canvas.width = 720;
-                    canvas.height = 720;
+                    canvas.width = outputWidth;
+                    canvas.height = outputHeight;
                     const context = canvas.getContext('2d', { alpha: false });
                     if (!context) throw new Error('المتصفح لا يدعم تجهيز الصورة.');
-                    context.drawImage(image, sx, sy, side, side, 0, 0, 720, 720);
-
-                    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.84));
+                    context.drawImage(image, 0, 0, outputWidth, outputHeight);
+                    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.88));
                     if (!blob || blob.type !== 'image/webp') throw new Error('تعذر تحويل الصورة إلى WebP على هذا الجهاز.');
 
-                    const group = getSelectedCategoryArtGroup();
+                    const item = getSelectedCategoryArtItem();
                     const downloadUrl = URL.createObjectURL(blob);
                     const anchor = document.createElement('a');
                     anchor.href = downloadUrl;
-                    anchor.download = group.file;
+                    anchor.download = item.file;
                     document.body.appendChild(anchor);
                     anchor.click();
                     anchor.remove();
                     setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
                     const path = document.getElementById('category-art-github-path');
-                    if (path) path.textContent = `تم تجهيز الملف: assets/categories/${group.file}`;
-                    showToast(`تم تجهيز صورة ${group.title}. ارفع الملف إلى مجلد assets/categories في GitHub واستبدل الملف القديم.`);
+                    if (path) path.textContent = `تم تجهيز الملف: assets/categories/${item.file}`;
+                    showToast(`تم تجهيز صورة «${item.name}». ارفعها إلى assets/categories واستبدل الملف الحالي.`);
                 } finally {
                     URL.revokeObjectURL(objectUrl);
                 }
@@ -2004,17 +2196,25 @@
         }
 
         function hideCategoriesDropdown() {
-            const menu = document.getElementById('categories-dropdown-menu');
-            const arrow = document.getElementById('dropdown-arrow-icon');
-            if (menu) menu.classList.add('hidden');
-            if (arrow) arrow.classList.remove('rotate-180');
+            const directory = document.getElementById('category-directory');
+            const home = document.getElementById('category-home-view');
+            if (directory) directory.classList.add('hidden');
+            if (home) home.classList.remove('hidden');
+            const search = document.getElementById('category-directory-search');
+            if (search) search.value = '';
+            window.filterCategoryDirectory?.();
         }
 
         function showCategoriesDropdown() {
-            const menu = document.getElementById('categories-dropdown-menu');
-            const arrow = document.getElementById('dropdown-arrow-icon');
-            if (menu) menu.classList.remove('hidden');
-            if (arrow) arrow.classList.add('rotate-180');
+            renderCategoryDirectory();
+            const directory = document.getElementById('category-directory');
+            const home = document.getElementById('category-home-view');
+            if (home) home.classList.add('hidden');
+            if (directory) directory.classList.remove('hidden');
+            const search = document.getElementById('category-directory-search');
+            if (search) search.value = '';
+            window.filterCategoryDirectory?.();
+            document.getElementById('category-showcase')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         window.setPlatform = function(plat) {
@@ -2034,24 +2234,23 @@
         };
 
         window.toggleCategoriesDropdown = function(event) {
-            event.stopPropagation();
-            const menu = document.getElementById('categories-dropdown-menu');
-            if (!menu) return;
+            if (event) event.stopPropagation();
+            const directory = document.getElementById('category-directory');
+            if (!directory) return;
 
-            if (menu.classList.contains('hidden')) {
+            if (directory.classList.contains('hidden')) {
                 showCategoriesDropdown();
                 if (!history.state || history.state.view !== 'category-picker') {
                     history.pushState(
-                        makeCatalogState('category-picker'),
+                        makeCatalogState('category-picker', selectedPlatform, selectedCategory, currentPage),
                         '',
                         '#categories'
                     );
                 }
+            } else if (history.state && history.state.view === 'category-picker') {
+                history.back();
             } else {
                 hideCategoriesDropdown();
-                if (history.state && history.state.view === 'category-picker') {
-                    history.back();
-                }
             }
         };
 
@@ -2061,7 +2260,9 @@
 
         window.setCategory = function(cat) {
             if (typeof cat !== 'string') return;
+            if (cat !== 'الكل' && !CATEGORY_ITEMS.some(item => item.name === cat)) return;
             const changed = selectedCategory !== cat;
+            const wasPicker = Boolean(history.state && history.state.view === 'category-picker');
             selectedCategory = cat;
             currentPage = 1;
 
@@ -2069,13 +2270,14 @@
             filterAndRender();
             hideCategoriesDropdown();
 
-            if (changed || (history.state && history.state.view === 'category-picker')) {
+            if (changed || wasPicker) {
                 history.pushState(
-                    makeCatalogState('category-list', selectedPlatform, selectedCategory, 1),
+                    makeCatalogState(cat === 'الكل' ? 'catalog-home' : 'category-list', selectedPlatform, selectedCategory, 1),
                     '',
                     window.location.pathname + window.location.search
                 );
             }
+            if (cat === 'الكل') document.getElementById('games-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
 
         window.handleSortChange = function() {
@@ -2154,20 +2356,72 @@
         }
 
         function isGameMatchingCategory(game, cat) {
-            if (cat === 'الكل') return true;
-            const group = CATEGORY_GROUPS.find(item => item.id === cat);
-            if (group) return group.categories.some(category => isGameMatchingExactCategory(game, category));
-            return isGameMatchingExactCategory(game, cat);
+            return cat === 'الكل' || isGameMatchingExactCategory(game, cat);
         }
 
+        let categoryDirectoryInitialized = false;
+
+        function renderCategoryDirectory() {
+            const root = document.getElementById('category-directory-groups');
+            if (!root || categoryDirectoryInitialized) return;
+            root.innerHTML = CATEGORY_SECTIONS.map(section => `
+                <section class="category-directory-section" data-section-id="${escapeHtmlAttribute(section.id)}">
+                    <header class="category-directory-section-head">
+                        <h3>${escapeHtmlAttribute(section.title)}</h3>
+                        <span>${section.categories.length} تصنيفات</span>
+                    </header>
+                    <div class="category-directory-grid">
+                        ${section.categories.map(name => {
+                            const item = CATEGORY_ITEMS.find(entry => entry.name === name);
+                            if (!item) return '';
+                            const encoded = encodeURIComponent(item.name);
+                            return `<button type="button" class="category-directory-card" data-category="${escapeHtmlAttribute(item.name)}" onclick="setCategory(decodeURIComponent('${encoded}'))" aria-label="${escapeHtmlAttribute(item.name)}">
+                                <img src="assets/categories/${escapeHtmlAttribute(item.file)}" alt="" loading="lazy" decoding="async">
+                                <span class="category-directory-card-meta">
+                                    <span class="category-directory-card-title">${escapeHtmlAttribute(item.name)}</span>
+                                    <span class="category-directory-card-count" data-category-count>0</span>
+                                </span>
+                            </button>`;
+                        }).join('')}
+                    </div>
+                </section>`
+            ).join('');
+            categoryDirectoryInitialized = true;
+        }
+
+        window.filterCategoryDirectory = function() {
+            const input = document.getElementById('category-directory-search');
+            const queryText = (input?.value || '').trim().toLocaleLowerCase('ar');
+            const cards = document.querySelectorAll('.category-directory-card');
+            let visible = 0;
+            cards.forEach(card => {
+                const name = (card.dataset.category || '').toLocaleLowerCase('ar');
+                const show = !queryText || name.includes(queryText);
+                card.classList.toggle('hidden', !show);
+                if (show) visible++;
+            });
+            document.querySelectorAll('.category-directory-section').forEach(section => {
+                const sectionHasVisible = Array.from(section.querySelectorAll('.category-directory-card')).some(card => !card.classList.contains('hidden'));
+                section.classList.toggle('is-empty', !sectionHasVisible);
+            });
+            const root = document.getElementById('category-directory-groups');
+            if (root) {
+                let empty = root.querySelector('.category-directory-empty');
+                if (!empty) {
+                    empty = document.createElement('div');
+                    empty.className = 'category-directory-empty';
+                    empty.textContent = 'لم نعثر على تصنيف بهذا الاسم.';
+                    root.appendChild(empty);
+                }
+                empty.classList.toggle('is-visible', visible === 0);
+            }
+        };
+
         function renderCategoriesBar() {
-            const allBtn = document.getElementById('cat-all-btn');
+            renderCategoryDirectory();
             const allCountBadge = document.getElementById('all-count-badge');
-            const cardsGrid = document.getElementById('category-cards-grid');
             const selectedLabel = document.getElementById('selected-category-label');
             const activeNote = document.getElementById('category-active-note');
-            if (!cardsGrid) return;
-
             const platformFilteredGames = allGames.filter(game => {
                 if (selectedPlatform === 'الكل') return true;
                 if (selectedPlatform === 'الريترو للـ PS4') return game.platform === 'الريترو للـ PS4';
@@ -2175,29 +2429,21 @@
                 return game.platform && game.platform.includes(selectedPlatform);
             });
 
-            if (allCountBadge) allCountBadge.textContent = `(${platformFilteredGames.length})`;
-            if (allBtn) allBtn.classList.toggle('is-active', selectedCategory === 'الكل');
-
-            const selectedGroup = CATEGORY_GROUPS.find(group => group.id === selectedCategory || group.categories.includes(selectedCategory));
-            const selectedGroupLabel = selectedGroup ? (selectedCategory === selectedGroup.id ? selectedGroup.title : selectedCategory) : 'كل الأصناف';
-            if (selectedLabel) selectedLabel.textContent = selectedGroupLabel;
+            if (allCountBadge) allCountBadge.textContent = `${CATEGORY_ITEMS.length} صنفاً`;
+            if (selectedLabel) selectedLabel.textContent = selectedCategory === 'الكل' ? 'كل الأصناف' : selectedCategory;
             if (activeNote) {
-                activeNote.textContent = selectedGroup ? `أنت تتصفح الآن: ${selectedGroupLabel} — اضغط «عرض الكل» للرجوع إلى جميع الألعاب.` : '';
+                if (selectedCategory === 'الكل') activeNote.innerHTML = '';
+                else activeNote.innerHTML = `<span>تتصفح الآن: ${escapeHtmlAttribute(selectedCategory)}</span><button type="button" onclick="setCategory('الكل')">عرض جميع الألعاب</button>`;
             }
 
-            cardsGrid.innerHTML = CATEGORY_GROUPS.map(group => {
-                const count = platformFilteredGames.filter(game => group.categories.some(cat => isGameMatchingExactCategory(game, cat))).length;
-                const active = Boolean(selectedGroup && selectedGroup.id === group.id);
-                const imagePath = `assets/categories/${group.file}`;
-                return `
-                    <button type="button" class="category-art-card ${active ? 'is-active' : ''}" onclick="setCategory('${group.id}')" aria-label="${group.title}، عدد الألعاب ${count}" aria-pressed="${active ? 'true' : 'false'}">
-                        <img src="${imagePath}" alt="${group.title}" loading="lazy" decoding="async" onerror="this.style.display='none'">
-                        <span class="category-art-card-content">
-                            <span class="min-w-0"><span class="category-art-card-title">${group.title}</span><span class="category-art-card-subtitle">${group.subtitle}</span></span>
-                            <span class="category-art-card-count">${count}</span>
-                        </span>
-                    </button>`;
-            }).join('');
+            document.querySelectorAll('.category-directory-card').forEach(card => {
+                const name = card.dataset.category || '';
+                const count = platformFilteredGames.filter(game => isGameMatchingExactCategory(game, name)).length;
+                const countEl = card.querySelector('[data-category-count]');
+                if (countEl) countEl.textContent = String(count);
+                card.classList.toggle('is-active', selectedCategory === name);
+                card.setAttribute('aria-pressed', selectedCategory === name ? 'true' : 'false');
+            });
         }
 
         function renderHero() {
@@ -2537,8 +2783,8 @@
                 return;
             }
 
-            const categoriesMenu = document.getElementById('categories-dropdown-menu');
-            if (categoriesMenu && !categoriesMenu.classList.contains('hidden')) {
+            const categoryDirectory = document.getElementById('category-directory');
+            if (categoryDirectory && !categoryDirectory.classList.contains('hidden')) {
                 hideCategoriesDropdown();
                 return;
             }
