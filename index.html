@@ -191,16 +191,13 @@
 
         /* بوابة تصنيفات واحدة في الواجهة الرئيسية ودليل مصور لجميع التصنيفات الأربعين */
         #category-showcase { width:100%; }
-        .category-portal-card { position:relative; display:flex; align-items:flex-end; width:100%; min-height:170px; overflow:hidden; isolation:isolate; border:1px solid rgba(34,211,238,.34); border-radius:21px; padding:18px; text-align:right; background:#081421; box-shadow:0 12px 32px rgba(0,0,0,.27), inset 0 1px 0 rgba(255,255,255,.06); }
+        .category-portal-card { position:relative; display:flex; align-items:center; justify-content:center; width:100%; min-height:170px; overflow:hidden; isolation:isolate; border:1px solid rgba(34,211,238,.34); border-radius:21px; padding:18px; text-align:center; background:#081421; box-shadow:0 12px 32px rgba(0,0,0,.27), inset 0 1px 0 rgba(255,255,255,.06); }
         .category-portal-card:active { transform:scale(.992); }
         .category-portal-image { position:absolute; inset:0; z-index:-3; width:100%; height:100%; object-fit:cover; object-position:center; }
-        .category-portal-overlay { position:absolute; inset:0; z-index:-2; background:linear-gradient(270deg,rgba(3,8,16,.97) 0%,rgba(3,8,16,.8) 35%,rgba(3,8,16,.15) 100%),linear-gradient(0deg,rgba(3,8,16,.6),transparent 75%); }
-        .category-portal-content { display:flex; flex-direction:column; align-items:flex-start; max-width:78%; gap:6px; }
-        .category-portal-kicker { color:#67e8f9; font-size:10px; font-weight:900; letter-spacing:.2px; }
-        .category-portal-content strong { color:#f8fbff; font-size:21px; line-height:1.3; font-weight:1000; text-shadow:0 3px 14px rgba(0,0,0,.7); }
-        .category-portal-description { color:#d6e2ef; font-size:10px; line-height:1.7; font-weight:700; }
-        .category-portal-action { display:inline-flex; align-items:center; margin-top:4px; border:1px solid rgba(103,232,249,.5); border-radius:999px; padding:7px 12px; color:#a5f3fc; background:rgba(8,47,73,.68); font-size:10px; font-weight:900; }
-        .category-portal-count { position:absolute; left:12px; top:12px; border:1px solid rgba(103,232,249,.4); border-radius:999px; color:#dffaff; background:rgba(3,12,24,.72); padding:5px 9px; font-size:9px; font-weight:900; backdrop-filter:blur(8px); }
+        .category-portal-overlay { position:absolute; inset:0; z-index:-2; background:linear-gradient(0deg,rgba(3,8,16,.16),rgba(3,8,16,.04)); }
+        .category-portal-content { display:flex; flex-direction:column; align-items:center; justify-content:center; max-width:100%; }
+        .category-portal-content strong { color:#ffffff; font-size:25px; line-height:1.3; font-weight:1000; letter-spacing:.2px; text-shadow:0 3px 16px rgba(0,0,0,.95),0 0 22px rgba(0,0,0,.8); background:rgba(3,12,24,.58); border:1px solid rgba(103,232,249,.55); border-radius:999px; padding:9px 22px; backdrop-filter:blur(6px); }
+        .category-portal-count { display:none !important; }
         #category-active-note { display:none; margin-top:9px; padding:9px 11px; border:1px solid rgba(34,211,238,.22); border-radius:12px; background:rgba(6,182,212,.08); color:#b8f3fb; font-size:10px; font-weight:800; }
         #category-active-note:not(:empty) { display:flex; align-items:center; justify-content:space-between; gap:8px; }
         #category-active-note button { flex:none; color:#05121c; background:#67e8f9; border-radius:9px; padding:5px 9px; font-size:9px; font-weight:900; }
@@ -436,12 +433,8 @@
                     <img src="assets/categories/cover.jpg?v=20261224" alt="بوابة تصنيفات الألعاب" class="category-portal-image" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/categories/category-portal-cover.webp';">
                     <span class="category-portal-overlay"></span>
                     <span class="category-portal-content">
-                        <span class="category-portal-kicker"><i class="fa-solid fa-layer-group ml-1"></i> عالم متجر المدينة</span>
-                        <strong>تصنيفات الألعاب</strong>
-                        <span class="category-portal-description">40 تصنيفاً منظماً في مجموعات واضحة — اختر النوع الذي تحبه</span>
-                        <span class="category-portal-action">استكشف جميع الأصناف <i class="fa-solid fa-arrow-left mr-1"></i></span>
+                        <strong>متجر المدينة</strong>
                     </span>
-                    <span id="all-count-badge" class="category-portal-count">40 صنفاً</span>
                 </button>
                 <div id="category-active-note" aria-live="polite"></div>
                 <span id="selected-category-label" class="hidden" aria-hidden="true">كل الأصناف</span>
