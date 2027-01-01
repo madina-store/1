@@ -200,6 +200,7 @@
 
         /* بوابة تصنيفات واحدة في الواجهة الرئيسية ودليل مصور لجميع التصنيفات الأربعين */
         #category-showcase { width:100%; }
+        #games-anchor { scroll-margin-top: 82px; }
         /* صورة بوابة الأصناف فقط: بلا عناوين أو طبقات نصية فوقها. */
         .category-portal-card { position:relative; display:block; width:100%; aspect-ratio:3/2; min-height:0; overflow:hidden; border:1.5px solid rgba(34,211,238,.48); border-radius:21px; padding:0; background:#081421; line-height:0; box-shadow:0 10px 26px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.07); }
         .category-portal-card:active { transform:scale(.992); }
@@ -1709,20 +1710,36 @@
             maybeCompleteSecurityCheck();
         }
 
-        function playSuccessSound() {
+        // صوت إضافة خفيف وأصلي مولّد داخل المتصفح؛ لا توجد ملفات صوتية للتنزيل أو التخزين.
+        let cartAudioContext = null;
+        function playCartAddSound() {
             try {
-                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15);
-                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.2);
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!cartAudioContext || cartAudioContext.state === 'closed') cartAudioContext = new AudioCtx();
+                const audio = cartAudioContext;
+                if (audio.state === 'suspended') audio.resume().catch(() => {});
+                const start = audio.currentTime + 0.012;
+                const master = audio.createGain();
+                master.gain.setValueAtTime(0.0001, start);
+                master.gain.exponentialRampToValueAtTime(0.42, start + 0.012);
+                master.gain.exponentialRampToValueAtTime(0.0001, start + 0.48);
+                master.connect(audio.destination);
+                // نغمة قصيرة بثلاث درجات متناسقة، ناعمة وغير مزعجة.
+                [659.25, 830.61, 987.77].forEach((frequency, index) => {
+                    const at = start + index * 0.075;
+                    const osc = audio.createOscillator();
+                    const gain = audio.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(frequency, at);
+                    gain.gain.setValueAtTime(0.0001, at);
+                    gain.gain.exponentialRampToValueAtTime(index === 2 ? 0.095 : 0.07, at + 0.012);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.29);
+                    osc.connect(gain);
+                    gain.connect(master);
+                    osc.start(at);
+                    osc.stop(at + 0.31);
+                });
             } catch (e) {}
         }
 
@@ -1871,7 +1888,7 @@
             localStorage.setItem('madina_cart', JSON.stringify(cart));
             updateCartBadge();
             filterAndRender();
-            playSuccessSound();
+            playCartAddSound();
             showToast(`تمت إضافة "${game.title}" إلى السلة بنجاح ✅`);
         };
 
@@ -2148,7 +2165,14 @@
                     window.location.pathname + window.location.search
                 );
             }
-            if (cat === 'الكل') document.getElementById('games-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            // بعد اختيار أي صنف، انقل الزبون مباشرة إلى بداية نتائج الألعاب
+            // حتى تظهر أول مجموعة من الألعاب فوراً دون الحاجة إلى تمرير الصفحة يدوياً.
+            const gamesAnchor = document.getElementById('games-anchor');
+            if (gamesAnchor) {
+                requestAnimationFrame(() => {
+                    gamesAnchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            }
         };
 
         window.handleSortChange = function() {
