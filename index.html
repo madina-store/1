@@ -139,7 +139,7 @@
         #prize-wheel-center.wheel-center-result #wheel-center-result-text { display:block; }
         #prize-wheel-center.wheel-center-result img, #prize-wheel-center.wheel-center-result i { display:none !important; }
         .wheel-prize-chip { min-width:0; border:1px solid rgba(71,85,105,.62); background:rgba(15,23,42,.72); border-radius:11px; padding:7px 8px; color:#e2e8f0; font-size:10px; font-weight:800; text-align:center; }
-        #wheel-code-input { direction:ltr; text-align:center; letter-spacing:2px; text-transform:uppercase; }
+
         @media (prefers-reduced-motion: reduce) { #prize-wheel-canvas { transition-duration:.01ms !important; } }
 
 
@@ -301,7 +301,7 @@
                     </div>
                 </div>
 
-                <button id="header-wheel-shortcut" type="button" aria-label="فتح أو إغلاق عجلة الحظ" aria-expanded="false" aria-controls="prize-wheel-section" title="عجلة الحظ" class="group relative flex shrink-0 items-center justify-center rounded-full border-2 border-cyan-300/90 bg-gradient-to-br from-cyan-500/30 via-blue-600/35 to-purple-600/45 text-cyan-100 shadow-[0_0_16px_rgba(34,211,238,.28)] transition hover:border-cyan-100 hover:shadow-[0_0_24px_rgba(34,211,238,.42)] active:scale-95">
+                <button id="header-wheel-shortcut" type="button" aria-label="فتح أو إغلاق عجلة الحظ" aria-expanded="false" aria-controls="prize-wheel-section" title="عجلة الحظ" class="hidden group relative flex shrink-0 items-center justify-center rounded-full border-2 border-cyan-300/90 bg-gradient-to-br from-cyan-500/30 via-blue-600/35 to-purple-600/45 text-cyan-100 shadow-[0_0_16px_rgba(34,211,238,.28)] transition hover:border-cyan-100 hover:shadow-[0_0_24px_rgba(34,211,238,.42)] active:scale-95">
                     <svg class="wheel-shortcut-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
                         <circle cx="24" cy="24" r="19" fill="rgba(8,47,73,.82)" stroke="#a5f3fc" stroke-width="2.6"/>
                         <circle cx="24" cy="24" r="14.5" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
@@ -350,7 +350,7 @@
     <main class="container mx-auto max-w-4xl px-4 py-5 flex-grow space-y-6 w-full">
 
         <!-- عجلة حظ متجر المدينة: تُفتح من رمز العجلة الدائري في الهيدر -->
-        <section id="prize-wheel-section" class="w-full" aria-label="عجلة جوائز متجر المدينة">
+        <section id="prize-wheel-section" class="hidden w-full" aria-label="عجلة جوائز متجر المدينة">
             <div id="wheel-expanded-content">
             <div class="wheel-close-row">
                 <button id="wheel-close-button" type="button" aria-label="إغلاق عجلة الحظ" class="inline-flex items-center gap-2 rounded-full border border-slate-600 bg-slate-950/90 px-4 py-2 text-xs font-black text-slate-200 shadow-lg transition hover:border-cyan-300 hover:text-white active:scale-95">
@@ -364,20 +364,9 @@
             </div>
 
             <div class="text-center space-y-2">
-                <p class="text-[10px] text-slate-400">كل رمز يُستخدم مرة واحدة، والجائزة المحددة له تظهر بعد دوران العجلة.</p>
-                <button id="wheel-open-entry" type="button" class="w-full sm:w-auto min-w-[220px] rounded-xl bg-gradient-to-l from-cyan-400 to-blue-500 px-6 py-3 text-sm font-black text-slate-950 shadow-lg shadow-cyan-500/20">
-                    <i class="fa-solid fa-lock-open ml-2"></i> أدخل رمز المشاركة
-                </button>
                 <button id="wheel-admin-free-spin" type="button" class="hidden w-full sm:w-auto min-w-[220px] rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-6 py-3 text-sm font-black text-emerald-300">
                     <i class="fa-solid fa-crown ml-2"></i> تدوير مجاني للمدير
                 </button>
-            </div>
-
-            <div id="wheel-customer-entry" class="hidden mt-4 rounded-2xl border border-cyan-500/25 bg-[#070c16]/90 p-3.5 space-y-2">
-                <label for="wheel-code-input" class="block text-center text-xs font-black text-cyan-200">أدخل رمز المشاركة الخاص بك لفتح العجلة</label>
-                <input id="wheel-code-input" type="text" maxlength="18" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="MDN-XXXXXX-XXXXXX" class="w-full rounded-xl border border-slate-700 bg-[#05070b] px-4 py-3 text-sm font-black text-white outline-none focus:border-cyan-400">
-                <button id="wheel-redeem-btn" type="button" class="w-full rounded-xl bg-cyan-500 px-4 py-3 text-xs font-black text-slate-950"><i class="fa-solid fa-ticket ml-1"></i> تحقق من الرمز ولف العجلة</button>
-                <p id="wheel-entry-message" class="hidden text-center text-[11px] font-bold text-amber-300"></p>
             </div>
 
             <div id="wheel-spin-status" class="hidden mt-3 text-center text-xs font-bold text-cyan-200"><i class="fa-solid fa-spinner fa-spin ml-1"></i> العجلة تدور... بالتوفيق!</div>
@@ -510,14 +499,13 @@
 
                 <section id="admin-wheel-tools" class="rounded-2xl border border-amber-400/25 bg-gradient-to-br from-[#171323] to-[#080d16] p-3.5 space-y-3">
                     <div class="flex items-center justify-between gap-2">
-                        <div>
-                            <h4 class="text-sm font-black text-amber-200"><i class="fa-solid fa-ticket ml-1"></i> إدارة عجلة الحظ</h4>
-                        </div>
+                        <h4 class="text-sm font-black text-amber-200"><i class="fa-solid fa-ticket ml-1"></i> إدارة عجلة الحظ</h4>
                         <span class="text-[10px] font-black text-emerald-300">للمدير فقط</span>
                     </div>
-                    <select id="wheel-prize-select" aria-label="مدينة ستور" title="مدينة ستور" class="w-full rounded-xl border border-slate-700 bg-[#05070b] px-3 py-3 text-sm font-bold text-white outline-none focus:border-amber-300">
-                        <option value="">مدينة ستور</option>
-                        <option value="__random__">اختيار جائزة عشوائية للزبون</option>
+                    <p class="text-[11px] font-bold text-slate-400">العجلة مخفية عن الزبائن، والتدوير متاح للمدير فقط.</p>
+                    <select id="wheel-prize-select" aria-label="اختيار الجائزة" title="اختيار الجائزة" class="w-full rounded-xl border border-slate-700 bg-[#05070b] px-3 py-3 text-sm font-bold text-white outline-none focus:border-amber-300">
+                        <option value="">اختيار جائزة عشوائية</option>
+                        <option value="__random__">اختيار عشوائي موزون</option>
                         <option value="one_game">لعبة مجانية واحدة</option>
                         <option value="two_games">لعبتان مجانيتان</option>
                         <option value="three_games">ثلاث ألعاب مجانية</option>
@@ -528,15 +516,6 @@
                         <option value="discount_20">خصم 20% على المشتريات</option>
                         <option value="better_luck">حظ أوفر في المرة القادمة</option>
                     </select>
-                    <button id="wheel-generate-code" type="button" class="w-full rounded-xl bg-gradient-to-l from-amber-300 to-yellow-500 px-4 py-3 text-xs font-black text-slate-950"><i class="fa-solid fa-plus ml-1"></i> إنشاء رمز مشاركة جديد</button>
-                    <div id="wheel-new-code-box" class="hidden rounded-xl border border-emerald-400/35 bg-emerald-500/5 p-3 space-y-2">
-                        <div class="text-[10px] font-bold text-emerald-300">الرمز الجديد — انسخه وأرسله للزبون:</div>
-                        <div class="flex items-center gap-2">
-                            <code id="wheel-new-code" class="flex-1 select-all rounded-lg bg-black/40 px-2 py-3 text-center text-sm font-black tracking-widest text-white"></code>
-                            <button id="wheel-copy-code" type="button" class="rounded-lg bg-cyan-500/15 px-3 py-3 text-cyan-200" title="نسخ الرمز"><i class="fa-solid fa-copy"></i></button>
-                        </div>
-                        <div id="wheel-new-prize" class="text-center text-xs font-black text-amber-200"></div>
-                    </div>
                 </section>
 
                 <div class="bg-[#05070b] border border-slate-800 rounded-xl p-3 space-y-2">
@@ -3524,8 +3503,7 @@
 
 
         // ========================= عجلة حظ متجر المدينة =========================
-        // تُحسم الجائزة عند إنشاء الرمز: اختيار يدوي أو سحب عشوائي موزون حسب النسب أدناه.
-        // تُحفظ الجائزة المحسومة مع الرمز حتى تظهر النتيجة نفسها عند تدوير العجلة للزبون.
+        // الجوائز والتدوير متاحان لصاحب المتجر فقط؛ لا توجد أكواد مشاركة.
         const WHEEL_PRIZES = [
             { id: 'one_game', label: 'لعبة مجانية واحدة', short: 'لعبة واحدة', icon: '🎮', weight: 18, color: '#0e7490' },
             { id: 'two_games', label: 'لعبتان مجانيتان', short: 'لعبتان', icon: '🎮', weight: 7, color: '#2563eb' },
@@ -3676,44 +3654,34 @@
         function startWheelSound() {
             if (wheelTickTimer) clearInterval(wheelTickTimer);
             let tick = 0;
+            const notes = [740, 880, 988, 880, 784, 988, 1175, 988];
             wheelTickTimer = setInterval(() => {
-                playWheelTone(620 + (tick % 4) * 85, 0.05, 'square', 0.052);
+                const note = notes[tick % notes.length];
+                playWheelTone(note, 0.075, 'triangle', 0.026);
+                if (tick % 4 === 0) playWheelTone(note / 2, 0.09, 'sine', 0.012, 0.015);
                 tick++;
-            }, 145);
+            }, 155);
         }
 
-        function stopWheelSoundWithWin() {
+        function playWheelEnding(prize) {
             if (wheelTickTimer) clearInterval(wheelTickTimer);
             wheelTickTimer = null;
-            [523.25, 659.25, 783.99, 1046.5].forEach((freq, index) => playWheelTone(freq, 0.24, 'sine', 0.11, index * 0.13));
-        }
-
-        function normalizedWheelCode(value) {
-            return String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-        }
-
-        // إنشاء رمز عشوائي قوي ثم تخزين بصمته فقط داخل Firestore.
-        function generateWheelCodeValue() {
-            const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            const bytes = new Uint8Array(12);
-            crypto.getRandomValues(bytes);
-            const token = Array.from(bytes, byte => alphabet[byte & 31]).join('');
-            return `MDN-${token.slice(0, 6)}-${token.slice(6)}`;
-        }
-
-        async function hashWheelCode(value) {
-            if (!window.crypto?.subtle) throw new Error('SECURE_HASH_UNAVAILABLE');
-            const bytes = new TextEncoder().encode(normalizedWheelCode(value));
-            const digest = await window.crypto.subtle.digest('SHA-256', bytes);
-            return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-        }
-
-        function setWheelEntryMessage(message, isError = true) {
-            const node = document.getElementById('wheel-entry-message');
-            if (!node) return;
-            node.textContent = message;
-            node.classList.remove('hidden', 'text-rose-300', 'text-amber-300', 'text-emerald-300');
-            node.classList.add(isError ? 'text-rose-300' : 'text-emerald-300');
+            const audio = getWheelAudio();
+            if (!audio) return;
+            // Original synthesized sound: a gentle descending comic phrase for "better luck",
+            // and a bright celebratory arpeggio for every prize. No audio file is downloaded or stored.
+            const isBetterLuck = prize?.id === 'better_luck';
+            const notes = isBetterLuck
+                ? [659.25, 587.33, 523.25, 392.00]
+                : [523.25, 659.25, 783.99, 1046.50, 1318.51];
+            notes.forEach((frequency, index) => {
+                playWheelTone(frequency, isBetterLuck ? 0.32 : 0.38,
+                    isBetterLuck ? 'sine' : 'triangle',
+                    isBetterLuck ? 0.065 : 0.085, index * (isBetterLuck ? 0.19 : 0.14));
+            });
+            if (!isBetterLuck) {
+                playWheelTone(1567.98, 0.48, 'sine', 0.045, 0.72);
+            }
         }
 
         function showWheelResult(prize, mode) {
@@ -3752,8 +3720,8 @@
             const status = document.getElementById('wheel-spin-status');
             if (canvas) canvas.style.transition = 'none';
             if (status) status.classList.add('hidden');
-            stopWheelSoundWithWin();
             const pending = wheelPendingResult;
+            playWheelEnding(pending.prize);
             wheelPendingResult = null;
             const wheelSection = document.getElementById('prize-wheel-section');
             if (wheelSection?.classList.contains('is-expanded')) {
@@ -3761,8 +3729,6 @@
             } else {
                 resetWheelCenterResult();
             }
-            const redeemButton = document.getElementById('wheel-redeem-btn');
-            if (redeemButton) { redeemButton.disabled = false; redeemButton.innerHTML = '<i class="fa-solid fa-ticket ml-1"></i> تحقق من الرمز ولف العجلة'; }
         }
 
         function spinPrizeWheel(prize, mode = 'customer') {
@@ -3787,8 +3753,6 @@
             wheelPendingResult = { prize, mode };
             resetWheelCenterResult();
             if (status) status.classList.remove('hidden');
-            const redeemButton = document.getElementById('wheel-redeem-btn');
-            if (redeemButton) { redeemButton.disabled = true; redeemButton.textContent = 'العجلة تدور...'; }
 
             canvas.style.transition = 'none';
             canvas.style.transform = `rotate(${wheelRotation}rad)`;
@@ -3808,148 +3772,22 @@
             setTimeout(() => { if (wheelIsSpinning) finishPrizeWheelSpin(); }, 6900);
         }
 
-        async function createCustomerWheelCode() {
-            if (!isAdminLoggedIn || !auth.currentUser || auth.currentUser.uid !== ADMIN_UID) {
-                window.showToast('هذه الميزة متاحة لصاحب المتجر بعد تسجيل الدخول.');
-                return;
-            }
-            const button = document.getElementById('wheel-generate-code');
-            const select = document.getElementById('wheel-prize-select');
-            const selection = select?.value || '';
-            const prize = (!selection || selection === '__random__')
-                ? chooseWeightedWheelPrize()
-                : WHEEL_PRIZES.find(item => item.id === selection);
-            if (!prize) {
-                window.showToast('تعذر تحديد الجائزة. أعد المحاولة.');
-                return;
-            }
-            if (!navigator.onLine) {
-                window.showToast('الاتصال بالإنترنت غير متوفر. أعد الاتصال ثم حاول إنشاء الرمز.');
-                return;
-            }
-            if (button) { button.disabled = true; button.textContent = 'يتم إنشاء الرمز...'; }
-            try {
-                const token = generateWheelCodeValue();
-                const hash = await hashWheelCode(token);
-                const codeRef = doc(db, 'wheelCodes', hash);
-
-                // الإنشاء مشروط بأن المستند غير موجود. قواعد Firestore تسمح بهوية المدير فقط.
-                await runTransaction(db, async (transaction) => {
-                    const existing = await transaction.get(codeRef);
-                    if (existing.exists()) throw new Error('WHEEL_CODE_COLLISION');
-                    transaction.set(codeRef, {
-                        prizeId: prize.id,
-                        prizeLabel: prize.label,
-                        used: false,
-                        createdAt: serverTimestamp(),
-                        createdBy: auth.currentUser.uid
-                    });
-                });
-
-                const box = document.getElementById('wheel-new-code-box');
-                const codeNode = document.getElementById('wheel-new-code');
-                const prizeNode = document.getElementById('wheel-new-prize');
-                if (codeNode) codeNode.textContent = token;
-                if (prizeNode) prizeNode.textContent = `الجائزة المحددة لهذا الرمز: ${prize.label}`;
-                if (box) box.classList.remove('hidden');
-                window.showToast('تم إنشاء رمز مشاركة جديد. انسخه وأرسله للزبون.');
-            } catch (error) {
-                console.error('Wheel code creation failed on Spark / Firestore:', {
-                    code: error?.code || 'unknown',
-                    message: error?.message || String(error),
-                    stack: error?.stack || ''
-                });
-                const code = String(error?.code || error?.message || '').toLowerCase();
-                if (code.includes('permission-denied') || code.includes('unauthenticated')) {
-                    window.showToast('حساب الإدارة لا يملك صلاحية إصدار الرمز. تأكد من تسجيل الدخول بحساب المدير الصحيح ومن نشر قواعد العجلة الجديدة.');
-                } else if (code.includes('unavailable') || code.includes('deadline-exceeded') || code.includes('network')) {
-                    window.showToast('تعذر الاتصال بقاعدة البيانات. تحقق من الإنترنت ثم أعد المحاولة.');
-                } else if (code.includes('secure_hash_unavailable')) {
-                    window.showToast('تعذر إنشاء بصمة آمنة للرمز. افتح المتجر من اتصال HTTPS ثم أعد المحاولة.');
-                } else if (code.includes('wheel_code_collision')) {
-                    window.showToast('حدث تطابق نادر للرمز. اضغط إنشاء مرة ثانية.');
-                } else {
-                    window.showToast('تعذر حفظ الرمز في Firestore. تأكد من نشر قواعد Spark الجديدة، ثم راجع Console لمعرفة رمز الخطأ.');
-                }
-            } finally {
-                if (button) { button.disabled = false; button.innerHTML = '<i class="fa-solid fa-plus ml-1"></i> إنشاء رمز مشاركة جديد'; }
-            }
-        }
-
-        async function redeemWheelCode() {
-            if (wheelIsSpinning) return;
-            const input = document.getElementById('wheel-code-input');
-            const button = document.getElementById('wheel-redeem-btn');
-            const rawCode = input ? input.value : '';
-            const normalized = normalizedWheelCode(rawCode);
-            if (document.getElementById('wheel-entry-message')) document.getElementById('wheel-entry-message').classList.add('hidden');
-            if (!/^MDN[A-HJ-NP-Z2-9]{12}$/.test(normalized)) {
-                setWheelEntryMessage('أدخل رمز المشاركة بالشكل الصحيح: MDN-XXXXXX-XXXXXX');
-                return;
-            }
-            if (!navigator.onLine) {
-                setWheelEntryMessage('يلزم الاتصال بالإنترنت للتحقق من الرمز.');
-                return;
-            }
-            if (button) { button.disabled = true; button.textContent = 'جارٍ التحقق من الرمز...'; }
-            try {
-                const hash = await hashWheelCode(normalized);
-                const codeRef = doc(db, 'wheelCodes', hash);
-                let prizeId = '';
-                await runTransaction(db, async (transaction) => {
-                    const snap = await transaction.get(codeRef);
-                    if (!snap.exists()) throw new Error('WHEEL_CODE_INVALID');
-                    const data = snap.data();
-                    if (data.used === true) throw new Error('WHEEL_CODE_USED');
-                    const approvedPrize = WHEEL_PRIZES.find(item => item.id === data.prizeId);
-                    if (!approvedPrize || data.prizeLabel !== approvedPrize.label) throw new Error('WHEEL_PRIZE_INVALID');
-                    transaction.update(codeRef, { used: true, redeemedAt: serverTimestamp() });
-                    prizeId = approvedPrize.id;
-                });
-                const prize = WHEEL_PRIZES.find(item => item.id === prizeId);
-                if (!prize) throw new Error('WHEEL_PRIZE_INVALID');
-                spinPrizeWheel(prize, 'customer');
-                if (input) input.value = '';
-            } catch (error) {
-                console.error('Wheel code redemption failed on Spark / Firestore:', error);
-                const code = String(error?.code || error?.message || '').toLowerCase();
-                if (code.includes('wheel_code_invalid') || code.includes('not-found')) {
-                    setWheelEntryMessage('رمز المشاركة غير صحيح. راجع الرمز وحاول مجدداً.');
-                } else if (code.includes('wheel_code_used') || code.includes('already-exists')) {
-                    setWheelEntryMessage('هذا الرمز استُخدم من قبل ولا يمكن استخدامه مرة ثانية.');
-                } else if (code.includes('wheel_prize_invalid') || code.includes('failed-precondition')) {
-                    setWheelEntryMessage('تعذر التحقق من الجائزة المرتبطة بالرمز. تواصل مع المتجر.');
-                } else if (code.includes('permission-denied')) {
-                    setWheelEntryMessage('تعذر استخدام الرمز بسبب قواعد Firestore. تأكد من نشر قواعد العجلة الجديدة.');
-                } else {
-                    setWheelEntryMessage('تعذر التحقق من الرمز حالياً. تحقق من الإنترنت ثم أعد المحاولة.');
-                }
-            } finally {
-                if (button && !wheelIsSpinning) { button.disabled = false; button.innerHTML = '<i class="fa-solid fa-ticket ml-1"></i> تحقق من الرمز ولف العجلة'; }
-            }
-        }
-
-        async function copyGeneratedWheelCode() {
-            const code = document.getElementById('wheel-new-code')?.textContent || '';
-            if (!code) return;
-            try {
-                await navigator.clipboard.writeText(code);
-                window.showToast('تم نسخ رمز المشاركة بنجاح.');
-            } catch (error) {
-                window.showToast(`انسخ الرمز يدوياً: ${code}`);
-            }
-        }
-
         function updateWheelAccess() {
             const isAdmin = !!isAdminLoggedIn;
-            const customerButton = document.getElementById('wheel-open-entry');
+            const wheelShortcut = document.getElementById('header-wheel-shortcut');
+            const wheelSection = document.getElementById('prize-wheel-section');
             const adminButton = document.getElementById('wheel-admin-free-spin');
             const adminTools = document.getElementById('admin-wheel-tools');
-            if (customerButton) customerButton.classList.toggle('hidden', isAdmin);
+
+            // Hide the wheel completely from visitors; only the authenticated store owner can open it.
+            if (wheelShortcut) wheelShortcut.classList.toggle('hidden', !isAdmin);
+            if (wheelSection) {
+                wheelSection.classList.toggle('hidden', !isAdmin);
+                if (!isAdmin) wheelSection.classList.remove('is-expanded');
+            }
             if (adminButton) adminButton.classList.toggle('hidden', !isAdmin);
             if (adminTools) adminTools.classList.toggle('hidden', !isAdmin);
-            const customerEntry = document.getElementById('wheel-customer-entry');
-            if (isAdmin && customerEntry) customerEntry.classList.add('hidden');
+            if (wheelShortcut) wheelShortcut.setAttribute('aria-expanded', String(!!wheelSection?.classList.contains('is-expanded')));
             syncPrizeWheelLogo();
         }
 
@@ -3959,43 +3797,25 @@
             const wheelSection = document.getElementById('prize-wheel-section');
             const wheelShortcut = document.getElementById('header-wheel-shortcut');
             const setWheelPanelExpanded = (expanded, scrollToWheel = false) => {
-                if (!wheelSection) return;
-                const currentlyExpanded = wheelSection.classList.contains('is-expanded');
-                if (currentlyExpanded && !expanded && wheelIsSpinning) {
+                if (!isAdminLoggedIn || !wheelSection) return;
+                if (wheelSection.classList.contains('is-expanded') && !expanded && wheelIsSpinning) {
                     window.showToast('انتظر حتى تنتهي العجلة وتظهر الجائزة، ثم أغلقها.');
                     return;
                 }
                 wheelSection.classList.toggle('is-expanded', !!expanded);
                 if (wheelShortcut) wheelShortcut.setAttribute('aria-expanded', String(!!expanded));
-                // The result is temporary: it never remains in the center after closing or reopening.
                 resetWheelCenterResult();
                 if (expanded && scrollToWheel) {
                     setTimeout(() => wheelSection.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
                 }
             };
             if (wheelShortcut) wheelShortcut.addEventListener('click', () => {
+                if (!isAdminLoggedIn) return;
                 const shouldOpen = !wheelSection?.classList.contains('is-expanded');
                 setWheelPanelExpanded(shouldOpen, true);
             });
             document.getElementById('wheel-close-button')?.addEventListener('click', () => setWheelPanelExpanded(false));
-            const openButton = document.getElementById('wheel-open-entry');
-            const customerEntry = document.getElementById('wheel-customer-entry');
-            const canvas = document.getElementById('prize-wheel-canvas');
-            if (openButton && customerEntry) openButton.addEventListener('click', () => {
-                customerEntry.classList.remove('hidden');
-                document.getElementById('wheel-code-input')?.focus({ preventScroll: true });
-                customerEntry.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            });
-            if (canvas && customerEntry) canvas.addEventListener('click', () => {
-                if (!isAdminLoggedIn) {
-                    customerEntry.classList.remove('hidden');
-                    customerEntry.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                }
-            });
-            document.getElementById('wheel-redeem-btn')?.addEventListener('click', redeemWheelCode);
-            document.getElementById('wheel-code-input')?.addEventListener('keydown', event => {
-                if (event.key === 'Enter') redeemWheelCode();
-            });
+
             const prizeSelect = document.getElementById('wheel-prize-select');
             document.getElementById('wheel-admin-free-spin')?.addEventListener('click', () => {
                 if (!isAdminLoggedIn) return;
@@ -4007,8 +3827,6 @@
                 playWheelTone(440, .08, 'sine', .04);
                 spinPrizeWheel(selectedPrize, 'admin');
             });
-            document.getElementById('wheel-generate-code')?.addEventListener('click', createCustomerWheelCode);
-            document.getElementById('wheel-copy-code')?.addEventListener('click', copyGeneratedWheelCode);
             updateWheelAccess();
         }
 
