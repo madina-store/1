@@ -898,6 +898,7 @@
             "التسلل والتخفي 🥷",
             "ألعاب المغامرات والاستكشاف 🗺️",
             "الاستكشاف والعالم المفتوح 🌍",
+            "ألعاب العالم المفتوح 🌍",
             "المغامرات التفاعلية والسينمائية 🎬",
             "مغامرات التفاعل والنقر 🖱️",
             "ألعاب تقمص الأدوار 🛡️",
@@ -989,6 +990,10 @@
         {
                 "name": "الاستكشاف والعالم المفتوح 🌍",
                 "file": "16-open-world.webp"
+        },
+        {
+                "name": "ألعاب العالم المفتوح 🌍",
+                "file": "41-open-world-games.webp"
         },
         {
                 "name": "المغامرات التفاعلية والسينمائية 🎬",
@@ -1089,7 +1094,7 @@
 ];
         const CATEGORY_SECTIONS = [
             { id: "action-combat", title: "الأكشن والقتال والتصويب", categories: ["ألعاب الأكشن والمغامرات ⚔️🗺️", "ألعاب سولز لايك ⚔️💀", "💀⚔️ ألعاب السولز", "ألعاب الأكشن ⚔️🔥", "🥊🔥 قتال الشوارع", "ألعاب الأكشن والتصويب ⚔️", "ألعاب الجري وإطلاق النار 🏃‍♂️🔥", "تصويب من منظور الشخص الأول 🎯", "تصويب من منظور الشخص الثالث 🔫", "التصويب التكتيكي 🎯🛡️", "القتال والمواجهة 🥊", "الضرب المتواصل 🗡️🔥", "التسلل والتخفي 🥷"] },
-            { id: "adventure", title: "المغامرات والاستكشاف", categories: ["ألعاب المغامرات والاستكشاف 🗺️", "الاستكشاف والعالم المفتوح 🌍", "المغامرات التفاعلية والسينمائية 🎬", "مغامرات التفاعل والنقر 🖱️"] },
+            { id: "adventure", title: "المغامرات والاستكشاف", categories: ["ألعاب المغامرات والاستكشاف 🗺️", "الاستكشاف والعالم المفتوح 🌍", "ألعاب العالم المفتوح 🌍", "المغامرات التفاعلية والسينمائية 🎬", "مغامرات التفاعل والنقر 🖱️"] },
             { id: "rpg", title: "تقمص الأدوار RPG", categories: ["ألعاب تقمص الأدوار 🛡️", "أكشن تقمص أدوار ⚔️🛡️", "تقمص أدوار يابانية 🎌", "تقمص أدوار كلاسيكية 📜"] },
             { id: "horror-survival", title: "الرعب والبقاء", categories: ["ألعاب الرعب 👻", "رعب البقاء 🧟‍♂️", "الرعب النفسي 🧠👁️", "البقاء على قيد الحياة 🏕️"] },
             { id: "arcade-platform", title: "الآركيد والمنصات والألعاب العائلية", categories: ["ألعاب الآركيد 🕹️", "ألعاب المنصات 🎮", "منصات ثنائية الأبعاد 🏃‍♂️", "منصات ثلاثية الأبعاد 🌟", "ميترويدفانيا 🏰🗺️", "ألعاب عائلية جماعية 👨‍👩‍👧‍👦🎮"] },
@@ -2912,6 +2917,12 @@
                     if (!normalizedName) return false;
                     const compactName = normalizedName.replace(/\s+/g, '');
                     return normalizedName.startsWith(normalizedQuery) || compactName.startsWith(compactQuery);
+                }) || ([...(Array.isArray(g.categories) ? g.categories : []), g.category || '']).some(category => {
+                    const normalizedCategory = normalizeSearchText(category);
+                    const compactCategory = normalizedCategory.replace(/\s+/g, '');
+                    const aliases = ['عالم مفتوح', 'العالم المفتوح'].map(normalizeSearchText);
+                    return normalizedCategory.startsWith(normalizedQuery) || compactCategory.startsWith(compactQuery) ||
+                        (aliases.some(alias => alias.startsWith(normalizedQuery)) && normalizedCategory.includes('العالم المفتوح'));
                 });
 
                 let matchPlat = true;
